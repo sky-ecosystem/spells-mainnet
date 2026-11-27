@@ -4711,6 +4711,70 @@ contract DssSpellTestBase is Config, DssTest {
         vm.revertToStateAndDelete(beforeCast);
     }
 
+    function _testTransferFromSubProxy(
+        string memory subProxyName,
+        address destination,
+        address token,
+        uint256 amount
+    ) internal withSnapshot {
+        address subProxy  = addr.addr(bytes32(bytes(string.concat(subProxyName, "_SUBPROXY"))));
+        address starGuard = addr.addr(bytes32(bytes(string.concat(subProxyName, "_STARGUARD"))));
+
+        // Sanity checks for the SubProxy / StarGuard configuration
+        assertEq(StarGuardLike(starGuard).subProxy(), subProxy, "TestError/SubProxyTransfer/starguard-subproxy-mismatch");
+        assertEq(SubProxyLike(subProxy).wards(starGuard), 1, "TestError/SubProxyTransfer/starguard-not-ward");
+        assertEq(SubProxyLike(subProxy).wards(pauseProxy), 1, "TestError/SubProxyTransfer/pause-proxy-not-ward");
+
+        // Ensure no StarGuard spell is plotted that could move funds out of the SubProxy before the transfer
+        (address plotted,,) = StarGuardLike(starGuard).spellData();
+        assertEq(plotted, address(0), "TestError/SubProxyTransfer/starguard-spell-plotted");
+        assertFalse(StarGuardLike(starGuard).prob(), "TestError/SubProxyTransfer/starguard-spell-executable");
+
+        // Ensure no other address is authorized to act on behalf of the SubProxy
+        _checkSubProxyWards(subProxy, starGuard);
+
+        // Ensure no other address is allowed to pull tokens from the SubProxy
+        _ensureNoAllowancesEverGiven(subProxy, token);
+
+        // Check source balance
+        uint256 subProxyBefore    = GemAbstract(token).balanceOf(subProxy);
+        uint256 destinationBefore = GemAbstract(token).balanceOf(destination);
+        assertGe(subProxyBefore, amount, "TestError/SubProxyTransfer/insufficient-balance");
+
+        // Execute spell
+        _vote(address(spell));
+        vm.recordLogs();
+        _scheduleWaitAndCast(address(spell));
+        assertTrue(spell.done(), "TestError/SubProxyTransfer/spell-not-done");
+
+        // Check balance changes
+        assertEq(GemAbstract(token).balanceOf(subProxy), subProxyBefore - amount, "TestError/SubProxyTransfer/subproxy-balance");
+        // Note: We use assertGe as the destination might receive other transfers within the same spell
+        assertGe(GemAbstract(token).balanceOf(destination), destinationBefore + amount, "TestError/SubProxyTransfer/destination-balance");
+    }
+
+    function _checkSubProxyWards(address subProxy, address starGuard) internal {
+        bytes32[] memory topics = new bytes32[](1);
+        topics[0] = keccak256("Rely(address)");
+        Vm.EthGetLogs[] memory logs = vm.eth_getLogs(0, block.number, subProxy, topics);
+        for (uint256 i = 0; i < logs.length; i++) {
+            address usr = address(uint160(uint256(logs[i].topics[1])));
+            if (usr == pauseProxy || usr == starGuard) continue;
+            assertEq(SubProxyLike(subProxy).wards(usr), 0, "TestError/SubProxyTransfer/unexpected-subproxy-ward");
+        }
+    }
+
+    function _ensureNoAllowancesEverGiven(address owner, address token) internal {
+        bytes32[] memory topics = new bytes32[](2);
+        topics[0] = keccak256("Approval(address,address,uint256)");
+        topics[1] = bytes32(uint256(uint160(owner)));
+        Vm.EthGetLogs[] memory logs = vm.eth_getLogs(0, block.number, token, topics);
+        for (uint256 i = 0; i < logs.length; i++) {
+            address spender = address(uint160(uint256(logs[i].topics[2])));
+            assertEq(GemAbstract(token).allowance(owner, spender), 0, "TestError/SubProxyTransfer/unexpected-subproxy-allowance");
+        }
+    }
+
     function _checkBeaconDispatches(address target, BeaconTestLike.IntegrationConfig memory expected) internal view {
         for (uint256 i = 0; i < expected.wires.length; i++) {
             (address facet, bytes4 selector) = BeaconTestLike(target).getDispatch(expected.wires[i].callSelector);
