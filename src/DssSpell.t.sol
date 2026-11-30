@@ -17,6 +17,8 @@
 pragma solidity 0.8.16;
 
 import "./DssSpell.t.base.sol";
+import { BeaconConfig } from "./dependencies/diamond-pau/libraries/BeaconConfig.sol";
+import { IEnumerableIntegrations } from "./dependencies/diamond-pau/interfaces/IEnumerableIntegrations.sol";
 
 interface L2Spell {
     function dstDomain() external returns (bytes32);
@@ -1203,11 +1205,12 @@ contract DssSpellTest is DssSpellTestBase {
         assertEq(Art, 0, "GUSD-A Art is not 0");
     }
 
-    function testDaoResolutions() public skipped { // replace `view` with the `skipped` modifier to skip
+    function testDaoResolutions() public view { // replace `view` with the `skipped` modifier to skip
         // For each resolution, add IPFS hash as item to the resolutions array
         // Initialize the array with the number of resolutions
-        string[1] memory resolutions = [
-            "bafkreickfbtcslmburi6s4q6br6hn3j2cgdykf3ekv5i46r622vo3jzznm"
+        string[2] memory resolutions = [
+            "bafkreidxmwchm5ri7obcsjnvtppr5ghhbi6e5p7nxmxjfdn6kkk7xjivgy",
+            "bafkreianvb4nd5wohxnhfu23fhnrrekgoozcexvkkdac25pazc27o2ugpe"
         ];
 
         string memory comma_separated_resolutions = "";
@@ -1307,35 +1310,15 @@ contract DssSpellTest is DssSpellTestBase {
         bool directExecutionEnabled;
     }
 
-    function testPrimeAgentSpellExecutions() public skipped { // add the `skipped` modifier to skip
-        PrimeAgentSpell[3] memory primeAgentSpells = [
-            PrimeAgentSpell({
-                // Insert Prime Agent StarGuards Chainlog key
-                starGuardKey: "SPARK_STARGUARD",
-                // Insert Prime Agent spell address
-                addr: 0x0703EBA65Ff30c245f739087B4c5280e9e4dBD50,
-                // Insert Prime Agent spell codehash
-                codehash: 0x0a88e3ab7468f13e69d3e49699ccd8463dedc9609ea097e23c19e6106810e6c8,
-                // Set to true if the Prime Agent spell is executed directly from core spell
-                directExecutionEnabled: false
-            }),
-            PrimeAgentSpell({
-                // Insert Prime Agent StarGuards Chainlog key
-                starGuardKey: "GROVE_STARGUARD",
-                // Insert Prime Agent spell address
-                addr: 0x1a74cC68A37f24367914fAc1915cC604CB3D72AF,
-                // Insert Prime Agent spell codehash
-                codehash: 0x45f2833db32128803bd3ce7dc8fa9837a38db7791cacd99ac1c90598d0a70bc9,
-                // Set to true if the Prime Agent spell is executed directly from core spell
-                directExecutionEnabled: false
-            }),
+    function testPrimeAgentSpellExecutions() public { // add the `skipped` modifier to skip
+        PrimeAgentSpell[1] memory primeAgentSpells = [
             PrimeAgentSpell({
                 // Insert Prime Agent StarGuards Chainlog key
                 starGuardKey: "OSERO_STARGUARD",
                 // Insert Prime Agent spell address
-                addr: 0xC1989b5c81eA2bC4A6Abda0e73e3E3C48D500d05,
+                addr: 0x23746C0C71a05428a59f4EF05dd45671E1f46d06,
                 // Insert Prime Agent spell codehash
-                codehash: 0xd99ef190c8ebdfbe3ddd67e84a2d63243b0f354e4841928a8bc6869a4055d77b,
+                codehash: 0x343a3665092e8d32e9b73a7bd1b5f497c7547c4adc6f77152f09ae1129cb304b,
                 // Set to true if the Prime Agent spell is executed directly from core spell
                 directExecutionEnabled: false
             })
@@ -1373,4 +1356,61 @@ contract DssSpellTest is DssSpellTestBase {
     }
 
     // SPELL-SPECIFIC TESTS GO BELOW
+
+    function testWhitelistNFATFacetsOnPauBeacon() public {
+        IEnumerableIntegrations beacon = IEnumerableIntegrations(addr.addr("PAU_BEACON"));
+        address nfatPrimeFacet         = 0x74d139d6e730F29D62F2Acc6A3b59dF2f2d6D9A8;
+        address nfatHaloFacet          = 0xFB0b4Ff6507d57a0ac7BD10b53C1F2De827F87C1;
+
+        IEnumerableIntegrations.Integration memory expectedPrime = BeaconConfig.buildNFATPrimeIntegration(nfatPrimeFacet);
+        IEnumerableIntegrations.Integration memory expectedHalo  = BeaconConfig.buildNFATHaloIntegration(nfatHaloFacet);
+        assertEq(expectedPrime.id, "NFAT_PRIME_FACET", "TestError/unexpected-nfat-prime-id");
+        assertEq(expectedHalo.id,  "NFAT_HALO_FACET",  "TestError/unexpected-nfat-halo-id");
+        assertEq(expectedPrime.config.wires.length, 7,  "TestError/unexpected-nfat-prime-wires-count");
+        assertEq(expectedHalo.config.wires.length,  12, "TestError/unexpected-nfat-halo-wires-count");
+
+        // Check integrations are not registered before the spell
+        assertEq(beacon.getConfig(expectedPrime.id).facet, address(0), "TestError/nfat-prime-already-set");
+        assertEq(beacon.getConfig(expectedHalo.id).facet,  address(0), "TestError/nfat-halo-already-set");
+        IEnumerableIntegrations.Integration[] memory integrationsBefore = beacon.integrations();
+
+        // Check none of the new call selectors is already routed (no selector collisions)
+        _checkBeaconSelectorsNotDispatched(address(beacon), expectedPrime.config);
+        _checkBeaconSelectorsNotDispatched(address(beacon), expectedHalo.config);
+
+        // Execute spell
+        _vote(address(spell));
+        _scheduleWaitAndCast(address(spell));
+        assertTrue(spell.done(), "TestError/spell-not-done");
+
+        // Check new integrations match the audited BeaconConfig builders
+        assertEq(abi.encode(beacon.getConfig(expectedPrime.id)), abi.encode(expectedPrime.config), "TestError/nfat-prime-config");
+        assertEq(abi.encode(beacon.getConfig(expectedHalo.id)),  abi.encode(expectedHalo.config),  "TestError/nfat-halo-config");
+
+        // Check selector routing of the new integrations
+        _checkBeaconDispatches(address(beacon), _toBeaconTestConfig(expectedPrime.config));
+        _checkBeaconDispatches(address(beacon), _toBeaconTestConfig(expectedHalo.config));
+
+        // Check only the two integrations are added and existing ones, including their selector routing, are unchanged
+        assertEq(beacon.integrations().length, integrationsBefore.length + 2, "TestError/unexpected-integrations-count");
+        for (uint256 i = 0; i < integrationsBefore.length; i++) {
+            assertEq(
+                abi.encode(beacon.getConfig(integrationsBefore[i].id)),
+                abi.encode(integrationsBefore[i].config),
+                "TestError/existing-integration-changed"
+            );
+            _checkBeaconDispatches(address(beacon), _toBeaconTestConfig(integrationsBefore[i].config));
+        }
+    }
+
+    function _checkBeaconSelectorsNotDispatched(address beacon, IEnumerableIntegrations.Config memory config) internal view {
+        for (uint256 i = 0; i < config.wires.length; i++) {
+            (address facet,) = BeaconTestLike(beacon).getDispatch(config.wires[i].callSelector);
+            assertEq(facet, address(0), "TestError/selector-already-dispatched");
+        }
+    }
+
+    function _toBeaconTestConfig(IEnumerableIntegrations.Config memory config) internal pure returns (BeaconTestLike.IntegrationConfig memory) {
+        return abi.decode(abi.encode(config), (BeaconTestLike.IntegrationConfig));
+    }
 }
