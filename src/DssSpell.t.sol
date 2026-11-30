@@ -42,6 +42,42 @@ interface LineMomLike {
     function wipe(bytes32 ilk) external returns (uint256);
 }
 
+interface PASBeamStateTestLike is PASBeamStateLike {
+    function initControllerActions(bytes32 key, address controller) external view returns (uint256);
+    function isControllerActionEnabled(bytes32 key, address controller) external view returns (bool);
+}
+
+interface PASConfiguratorTestLike is PASConfiguratorLike {
+    function callControllerAction(address controller, bytes calldata data) external returns (bytes memory);
+}
+
+interface PauControllerTestLike {
+    function accessControls() external view returns (address);
+    function proxy() external view returns (address);
+    function rateLimits() external view returns (address);
+    function updateIntegrations(bytes32[] calldata ids) external;
+    function removeIntegrations(bytes32[] calldata ids) external;
+    function getConfig(bytes32 integrationId) external view returns (BeaconTestLike.IntegrationConfig memory);
+}
+
+interface SwapAssetFacetTestLike {
+    function getInitiateSwapRateLimitKey(
+        address assetOut,
+        address counterpartyProxy,
+        address counterpartyController,
+        address assetIn
+    ) external pure returns (bytes32);
+}
+
+interface RateLimitsTestLike is RateLimitsLike {
+    function setRateLimitData(bytes32 key, uint256 maxAmount, uint256 slope) external;
+}
+
+interface AccessControlTestLike {
+    function grantRole(bytes32 role, address account) external;
+    function hasRole(bytes32 role, address account) external view returns (bool);
+}
+
 contract DssSpellTest is DssSpellTestBase {
     using stdStorage for StdStorage;
 
@@ -1409,6 +1445,428 @@ contract DssSpellTest is DssSpellTestBase {
             );
             _checkBeaconDispatches(address(beacon), _toBeaconTestConfig(integrationsBefore[i].config));
         }
+    }
+
+    struct SparkSllPauInitRateLimit {
+        bytes32 key;
+        uint256 maxAmount;
+        uint256 slope;
+    }
+
+    function _sparkSllPauInitRateLimits() internal pure returns (SparkSllPauInitRateLimit[2] memory) {
+        return [
+            // USDS -> USDT
+            SparkSllPauInitRateLimit({
+                key:       0x5f00748b7c4ab712176d8c8fd5aa13827a010c43b3c624cfa4caf56fc588b39e,
+                maxAmount: 10_000_000 * WAD,
+                slope:     2_314_814_814_814_814_814_814 // Note: 200_000_000 USDS / 1 days
+            }),
+            // USDT -> USDS
+            SparkSllPauInitRateLimit({
+                key:       0xc2c667eed28a94ce69475599aa8145917a447a9c6259b084a78e763dc090c294,
+                maxAmount: 10_000_000 * 10 ** 6,
+                slope:     2_314_814_814 // Note: 200_000_000 USDT / 1 days
+            })
+        ];
+    }
+
+    function testSparkSllPauCBeamActivation() public {
+        PASBeamStateTestLike beamState  = PASBeamStateTestLike(addr.addr("PAS_STATE"));
+        address              rateLimits = addr.addr("SPARK_SLL_PAU_RATE_LIMITS");
+        address              controller = addr.addr("SPARK_SLL_PAU_CONTROLLER");
+        address              cBeam      = wallets.addr("SPARK_PAS_CBEAM");
+
+        // Calldata from the technical scope: removeIntegrations(["SWAP_ASSET_FACET"])
+        bytes32 removeSwapAssetKey = keccak256(
+            hex"339a441f00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000001535741505f41535345545f464143455400000000000000000000000000000000"
+        );
+        {
+            bytes32[] memory ids = new bytes32[](1);
+            ids[0] = "SWAP_ASSET_FACET";
+            assertEq(keccak256(abi.encodeCall(PauControllerTestLike.removeIntegrations, (ids))), removeSwapAssetKey, "TestError/spark-sll-pau-unexpected-calldata");
+        }
+
+        // Check the RateLimits belong to the Controller
+        assertEq(PauControllerTestLike(controller).rateLimits(), rateLimits, "TestError/spark-sll-pau-rate-limits-mismatch");
+
+        SparkSllPauInitRateLimit[2] memory initRateLimits = _sparkSllPauInitRateLimits();
+
+        // Check the initial rate limit keys are the SLL swap initiate keys towards the Ethereum spUSDT DPAU
+        {
+            SwapAssetFacetTestLike swapAssetFacet = SwapAssetFacetTestLike(0x68A6f3b1d189d00A226A8C710B45a4bb93A74B79);
+            address spUsdtPauController = addr.addr("SPARK_SPUSDT_PAU_CONTROLLER");
+            address spUsdtPauAlmProxy   = addr.addr("SPARK_SPUSDT_PAU_ALM_PROXY");
+            address usds                = addr.addr("USDS");
+            address usdt                = addr.addr("USDT");
+
+            assertEq(PauControllerTestLike(spUsdtPauController).proxy(), spUsdtPauAlmProxy, "TestError/spusdt-pau-proxy-mismatch");
+            assertEq(
+                swapAssetFacet.getInitiateSwapRateLimitKey(usds, spUsdtPauAlmProxy, spUsdtPauController, usdt),
+                initRateLimits[0].key,
+                "TestError/spark-sll-pau-invalid-usds-to-usdt-key"
+            );
+            assertEq(
+                swapAssetFacet.getInitiateSwapRateLimitKey(usdt, spUsdtPauAlmProxy, spUsdtPauController, usds),
+                initRateLimits[1].key,
+                "TestError/spark-sll-pau-invalid-usdt-to-usds-key"
+            );
+        }
+
+        // Check state before spell
+        assertEq(beamState.cBeams(cBeam), 0, "TestError/spark-sll-pau-cbeam-already-added");
+        assertEq(beamState.rateLimits(rateLimits), 0, "TestError/spark-sll-pau-rate-limits-already-added");
+        assertEq(beamState.controllers(controller), 0, "TestError/spark-sll-pau-controller-already-added");
+        assertEq(beamState.rateLimitsCBeams(rateLimits, cBeam), 0, "TestError/spark-sll-pau-rate-limits-pairing-already-set");
+        assertEq(beamState.controllersCBeams(controller, cBeam), 0, "TestError/spark-sll-pau-controller-pairing-already-set");
+        assertFalse(beamState.isControllerActionEnabled(removeSwapAssetKey, controller), "TestError/spark-sll-pau-controller-action-already-enabled");
+        for (uint256 i = 0; i < initRateLimits.length; i++) {
+            (uint256 maxAmount, uint256 slope) = beamState.getInitRateLimits(initRateLimits[i].key, rateLimits);
+            assertEq(maxAmount, 0, "TestError/spark-sll-pau-init-max-amount-already-set");
+            assertEq(slope, 0, "TestError/spark-sll-pau-init-slope-already-set");
+        }
+
+        // Execute spell
+        _vote(address(spell));
+        _scheduleWaitAndCast(address(spell));
+        assertTrue(spell.done(), "TestError/spell-not-done");
+
+        // Check registrations and pairings
+        assertEq(beamState.cBeams(cBeam), 1, "TestError/spark-sll-pau-cbeam-not-added");
+        assertEq(beamState.rateLimits(rateLimits), 1, "TestError/spark-sll-pau-rate-limits-not-added");
+        assertEq(beamState.controllers(controller), 1, "TestError/spark-sll-pau-controller-not-added");
+        assertEq(beamState.rateLimitsCBeams(rateLimits, cBeam), 1, "TestError/spark-sll-pau-rate-limits-pairing-not-set");
+        assertEq(beamState.controllersCBeams(controller, cBeam), 1, "TestError/spark-sll-pau-controller-pairing-not-set");
+
+        // Check the controller action is enabled for this Controller only, not as a general fallback
+        assertEq(beamState.initControllerActions(removeSwapAssetKey, controller), 1, "TestError/spark-sll-pau-controller-action-not-enabled");
+        assertEq(beamState.initControllerActions(removeSwapAssetKey, address(0)), 0, "TestError/spark-sll-pau-controller-action-enabled-globally");
+
+        // Check the Spark SLL DPAU RateLimits keep the general PAS parameters, not rateLimit-specific overrides
+        assertEq(beamState.hop(rateLimits), 0, "TestError/spark-sll-pau-hop-override-set");
+        assertEq(beamState.maxChange(rateLimits), 0, "TestError/spark-sll-pau-max-change-override-set");
+        assertEq(beamState.getHop(rateLimits), 16 hours, "TestError/spark-sll-pau-invalid-effective-hop");
+        assertEq(beamState.getMaxChange(rateLimits), 120 * WAD / 100, "TestError/spark-sll-pau-invalid-effective-max-change");
+
+        // Check initial rate limits are registered for these RateLimits only and match the currently set values
+        for (uint256 i = 0; i < initRateLimits.length; i++) {
+            (uint256 maxAmount, uint256 slope) = beamState.initRateLimits(initRateLimits[i].key, rateLimits);
+            assertEq(maxAmount, initRateLimits[i].maxAmount, "TestError/spark-sll-pau-invalid-init-max-amount");
+            assertEq(slope, initRateLimits[i].slope, "TestError/spark-sll-pau-invalid-init-slope");
+
+            (uint256 generalMaxAmount, uint256 generalSlope) = beamState.initRateLimits(initRateLimits[i].key, address(0));
+            assertEq(generalMaxAmount, 0, "TestError/spark-sll-pau-general-init-max-amount-set");
+            assertEq(generalSlope, 0, "TestError/spark-sll-pau-general-init-slope-set");
+
+            RateLimitsLike.RateLimitData memory active = RateLimitsLike(rateLimits).getRateLimitData(initRateLimits[i].key);
+            assertEq(active.maxAmount, initRateLimits[i].maxAmount, "TestError/spark-sll-pau-unexpected-active-max-amount");
+            assertEq(active.slope, initRateLimits[i].slope, "TestError/spark-sll-pau-unexpected-active-slope");
+        }
+    }
+
+    function testSparkSllPauCBeamIntegration() public {
+        PASConfiguratorTestLike configurator = PASConfiguratorTestLike(addr.addr("PAS_CONFIGURATOR"));
+        address                 rateLimits   = addr.addr("SPARK_SLL_PAU_RATE_LIMITS");
+        PauControllerTestLike   controller   = PauControllerTestLike(addr.addr("SPARK_SLL_PAU_CONTROLLER"));
+        address                 cBeam        = wallets.addr("SPARK_PAS_CBEAM");
+        address                 sparkProxy   = addr.addr("SPARK_SUBPROXY");
+        bytes32                 defaultAdmin = bytes32(0);
+
+        bytes32[] memory swapAssetIds = new bytes32[](1);
+        swapAssetIds[0] = "SWAP_ASSET_FACET";
+        bytes memory removeSwapAsset = abi.encodeCall(PauControllerTestLike.removeIntegrations, (swapAssetIds));
+
+        SparkSllPauInitRateLimit[2] memory initRateLimits = _sparkSllPauInitRateLimits();
+
+        _vote(address(spell));
+        _scheduleWaitAndCast(address(spell));
+        assertTrue(spell.done(), "TestError/spell-not-done");
+
+        // Check cBEAM paths revert until Spark authorizes the Configurator
+        vm.startPrank(cBeam);
+        vm.expectRevert();
+        configurator.setRateLimit(rateLimits, initRateLimits[0].key, 0, 0);
+        vm.expectRevert();
+        configurator.callControllerAction(address(controller), removeSwapAsset);
+        vm.stopPrank();
+
+        // Simulate the Spark spell: authorize the Configurator and wiring SWAP_ASSET_FACET into the Controller
+        vm.startPrank(sparkProxy);
+        AccessControlTestLike(controller.accessControls()).grantRole(defaultAdmin, address(configurator));
+        AccessControlTestLike(rateLimits).grantRole(defaultAdmin, address(configurator));
+        controller.updateIntegrations(swapAssetIds);
+        vm.stopPrank();
+        assertEq(controller.getConfig("SWAP_ASSET_FACET").facet, 0x68A6f3b1d189d00A226A8C710B45a4bb93A74B79, "TestError/spark-sll-pau-swap-asset-not-wired");
+
+        // Check only the paired cBEAM can change the rate limits
+        vm.expectRevert("Configurator/not-authorized-ratelimits-cBeam");
+        configurator.setRateLimit(rateLimits, initRateLimits[0].key, 0, 0);
+
+        // Check cBEAM can update both swap rate limits within the registered initial values and the PAS bounds
+        for (uint256 i = 0; i < initRateLimits.length; i++) {
+            _checkSparkSllPauRateLimitUpdates(configurator, rateLimits, cBeam, initRateLimits[i]);
+        }
+
+        // Check only the paired cBEAM can call the whitelisted controller action
+        vm.expectRevert("Configurator/not-authorized-controller-cBeam");
+        configurator.callControllerAction(address(controller), removeSwapAsset);
+
+        // Check cBEAM cannot call a non-whitelisted controller action
+        vm.prank(cBeam);
+        vm.expectRevert("Configurator/not-valid-data");
+        configurator.callControllerAction(address(controller), abi.encodeCall(PauControllerTestLike.updateIntegrations, (swapAssetIds)));
+
+        // Check cBEAM can remove the SWAP_ASSET_FACET integration in an emergency
+        vm.prank(cBeam);
+        configurator.callControllerAction(address(controller), removeSwapAsset);
+        assertEq(controller.getConfig("SWAP_ASSET_FACET").facet, address(0), "TestError/spark-sll-pau-swap-asset-not-removed");
+    }
+
+    function _checkSparkSllPauRateLimitUpdates(
+        PASConfiguratorTestLike configurator,
+        address rateLimits,
+        address cBeam,
+        SparkSllPauInitRateLimit memory init
+    ) internal {
+        PASBeamStateTestLike beamState = PASBeamStateTestLike(addr.addr("PAS_STATE"));
+        uint256 hop       = beamState.getHop(rateLimits);
+        uint256 maxChange = beamState.getMaxChange(rateLimits);
+
+        vm.startPrank(cBeam);
+
+        // Lower the rate limit to zero (protective reduction, no hop required)
+        configurator.setRateLimit(rateLimits, init.key, 0, 0);
+        _checkSparkSllPauRateLimit(rateLimits, init.key, 0, 0);
+
+        // From zero, maxChange allows no increase, so values above the registered initial rate limit are rejected
+        vm.expectRevert("Configurator/exceeds-max-amount");
+        configurator.setRateLimit(rateLimits, init.key, init.maxAmount + 1, init.slope);
+        vm.expectRevert("Configurator/exceeds-max-slope");
+        configurator.setRateLimit(rateLimits, init.key, init.maxAmount, init.slope + 1);
+
+        // The registered initial rate limit can be restored from any value
+        configurator.setRateLimit(rateLimits, init.key, init.maxAmount, init.slope);
+        _checkSparkSllPauRateLimit(rateLimits, init.key, init.maxAmount, init.slope);
+
+        // A further increase must wait for the hop
+        vm.expectRevert("Configurator/increment-too-soon");
+        configurator.setRateLimit(rateLimits, init.key, init.maxAmount * maxChange / WAD, init.slope);
+
+        skip(hop);
+
+        // After the hop, increases are bounded by maxChange
+        vm.expectRevert("Configurator/exceeds-max-amount");
+        configurator.setRateLimit(rateLimits, init.key, init.maxAmount * maxChange / WAD + 1, init.slope);
+        vm.expectRevert("Configurator/exceeds-max-slope");
+        configurator.setRateLimit(rateLimits, init.key, init.maxAmount, init.slope * maxChange / WAD + 1);
+
+        configurator.setRateLimit(rateLimits, init.key, init.maxAmount * maxChange / WAD, init.slope * maxChange / WAD);
+        _checkSparkSllPauRateLimit(rateLimits, init.key, init.maxAmount * maxChange / WAD, init.slope * maxChange / WAD);
+
+        vm.stopPrank();
+    }
+
+    function _checkSparkSllPauRateLimit(address rateLimits, bytes32 key, uint256 maxAmount, uint256 slope) internal view {
+        RateLimitsLike.RateLimitData memory data = RateLimitsLike(rateLimits).getRateLimitData(key);
+        assertEq(data.maxAmount, maxAmount, "TestError/spark-sll-pau-unexpected-rate-limit-max-amount");
+        assertEq(data.slope, slope, "TestError/spark-sll-pau-unexpected-rate-limit-slope");
+    }
+
+    struct TestHaloRateLimit {
+        bytes32 key;
+        uint256 maxAmount;
+        uint256 slope;
+    }
+
+    // Initial rate limits set by the separate Test Halo spell
+    // source: https://forum.skyeco.com/t/technical-scope-for-the-test-halo-launch-and-nfat-facility-initialization/28543/1
+    function _testHaloRateLimits() internal view returns (TestHaloRateLimit[3] memory) {
+        address facility = addr.addr("TEST_HALO_NFAT_FACILITY");
+        address usds     = addr.addr("USDS");
+
+        return [
+            // NFAT issuance to the Osero ALMProxy
+            TestHaloRateLimit({
+                key:       keccak256(abi.encode(keccak256("LIMIT_NFAT_HALO_ISSUE"), facility, addr.addr("OSERO_ALM_PROXY"))),
+                maxAmount: 5_000_000 * WAD,
+                slope:     11_574_074_074_074_074_074 // Note: 1_000_000 USDS / 1 days
+            }),
+            // NFAT principal repayment
+            TestHaloRateLimit({
+                key:       keccak256(abi.encode(keccak256("LIMIT_NFAT_HALO_REPAY_PRINCIPAL"), usds, facility)),
+                maxAmount: 50_000_000 * WAD,
+                slope:     578_703_703_703_703_703_703 // Note: 50_000_000 USDS / 1 days
+            }),
+            // NFAT interest repayment
+            TestHaloRateLimit({
+                key:       keccak256(abi.encode(keccak256("LIMIT_NFAT_HALO_REPAY_INTEREST"), usds, facility)),
+                maxAmount: 1_000_000 * WAD,
+                slope:     11_574_074_074_074_074_074 // Note: 1_000_000 USDS / 1 days
+            })
+        ];
+    }
+
+    function testTestHaloCBeamActivation() public {
+        PASBeamStateTestLike beamState  = PASBeamStateTestLike(addr.addr("PAS_STATE"));
+        address              rateLimits = addr.addr("TEST_HALO_RATE_LIMITS");
+        address              controller = addr.addr("TEST_HALO_CONTROLLER");
+        address              cBeam      = wallets.addr("TEST_HALO_PAS_CBEAM");
+
+        TestHaloRateLimit[3] memory haloRateLimits = _testHaloRateLimits();
+
+        // Check the rate limit keys match the technical scope
+        assertEq(haloRateLimits[0].key, 0x1b3adcdc77e43fd4c06a965d4563cdb2e9c758e7c3320092a9be7313f33a48c7, "TestError/test-halo-invalid-issue-key");
+        assertEq(haloRateLimits[1].key, 0x52fd2c3f2939dbfc437a1bfc33c0ec043b8e0b62ddd3ca514f8d571a9b8d784e, "TestError/test-halo-invalid-repay-principal-key");
+        assertEq(haloRateLimits[2].key, 0x4e9d99704b5f09052f571cd68857ba0c4a95f8d7549e01d1615a741ca0b49ad0, "TestError/test-halo-invalid-repay-interest-key");
+
+        // Check the RateLimits belong to the Controller
+        assertEq(PauControllerTestLike(controller).rateLimits(), rateLimits, "TestError/test-halo-rate-limits-mismatch");
+
+        // Any Controller action, e.g. the emergency removal of the NFAT Halo integration
+        bytes32[] memory nfatHaloIds = new bytes32[](1);
+        nfatHaloIds[0] = "NFAT_HALO_FACET";
+        bytes32 removeNfatHaloKey = keccak256(abi.encodeCall(PauControllerTestLike.removeIntegrations, (nfatHaloIds)));
+
+        // Check state before spell
+        assertEq(beamState.cBeams(cBeam), 0, "TestError/test-halo-cbeam-already-added");
+        assertEq(beamState.rateLimits(rateLimits), 0, "TestError/test-halo-rate-limits-already-added");
+        assertEq(beamState.controllers(controller), 0, "TestError/test-halo-controller-already-added");
+        assertEq(beamState.rateLimitsCBeams(rateLimits, cBeam), 0, "TestError/test-halo-rate-limits-pairing-already-set");
+        assertEq(beamState.controllersCBeams(controller, cBeam), 0, "TestError/test-halo-controller-pairing-already-set");
+
+        // Execute spell
+        _vote(address(spell));
+        _scheduleWaitAndCast(address(spell));
+        assertTrue(spell.done(), "TestError/spell-not-done");
+
+        // Check registrations and pairings
+        assertEq(beamState.cBeams(cBeam), 1, "TestError/test-halo-cbeam-not-added");
+        assertEq(beamState.rateLimits(rateLimits), 1, "TestError/test-halo-rate-limits-not-added");
+        assertEq(beamState.controllers(controller), 1, "TestError/test-halo-controller-not-added");
+        assertEq(beamState.rateLimitsCBeams(rateLimits, cBeam), 1, "TestError/test-halo-rate-limits-pairing-not-set");
+        assertEq(beamState.controllersCBeams(controller, cBeam), 1, "TestError/test-halo-controller-pairing-not-set");
+
+        // Check the Test Halo RateLimits keep the general PAS parameters, not rateLimit-specific overrides
+        assertEq(beamState.hop(rateLimits), 0, "TestError/test-halo-hop-override-set");
+        assertEq(beamState.maxChange(rateLimits), 0, "TestError/test-halo-max-change-override-set");
+        assertEq(beamState.getHop(rateLimits), 16 hours, "TestError/test-halo-invalid-effective-hop");
+        assertEq(beamState.getMaxChange(rateLimits), 120 * WAD / 100, "TestError/test-halo-invalid-effective-max-change");
+
+        // Check no initial rate limits are registered for the pilot keys, neither for these RateLimits nor as a general fallback
+        for (uint256 i = 0; i < haloRateLimits.length; i++) {
+            (uint256 maxAmount, uint256 slope) = beamState.initRateLimits(haloRateLimits[i].key, rateLimits);
+            assertEq(maxAmount, 0, "TestError/test-halo-init-max-amount-set");
+            assertEq(slope, 0, "TestError/test-halo-init-slope-set");
+
+            (maxAmount, slope) = beamState.initRateLimits(haloRateLimits[i].key, address(0));
+            assertEq(maxAmount, 0, "TestError/test-halo-general-init-max-amount-set");
+            assertEq(slope, 0, "TestError/test-halo-general-init-slope-set");
+        }
+
+        // Check no Controller action is enabled
+        assertFalse(beamState.isControllerActionEnabled(removeNfatHaloKey, controller), "TestError/test-halo-controller-action-enabled");
+    }
+
+    function testTestHaloCBeamIntegration() public {
+        PASConfiguratorTestLike configurator = PASConfiguratorTestLike(addr.addr("PAS_CONFIGURATOR"));
+        RateLimitsTestLike      rateLimits   = RateLimitsTestLike(addr.addr("TEST_HALO_RATE_LIMITS"));
+        address                 controller   = addr.addr("TEST_HALO_CONTROLLER");
+        address                 cBeam        = wallets.addr("TEST_HALO_PAS_CBEAM");
+        address                 haloProxy    = addr.addr("TEST_HALO_SUBPROXY");
+
+        TestHaloRateLimit[3] memory haloRateLimits = _testHaloRateLimits();
+
+        bytes32[] memory nfatHaloIds = new bytes32[](1);
+        nfatHaloIds[0] = "NFAT_HALO_FACET";
+
+        _vote(address(spell));
+        _scheduleWaitAndCast(address(spell));
+        assertTrue(spell.done(), "TestError/spell-not-done");
+
+        // Check cBEAM cannot update the rate limits until Test Halo authorizes the Configurator
+        vm.prank(cBeam);
+        vm.expectRevert();
+        configurator.setRateLimit(address(rateLimits), haloRateLimits[0].key, 0, 0);
+
+        // Simulate the Test Halo spell: set the initial rate limits and authorize the Configurator on the RateLimits
+        vm.startPrank(haloProxy);
+        for (uint256 i = 0; i < haloRateLimits.length; i++) {
+            rateLimits.setRateLimitData(haloRateLimits[i].key, haloRateLimits[i].maxAmount, haloRateLimits[i].slope);
+        }
+        AccessControlTestLike(address(rateLimits)).grantRole(bytes32(0), address(configurator));
+        vm.stopPrank();
+
+        // Check only the paired cBEAM can change the rate limits
+        vm.expectRevert("Configurator/not-authorized-ratelimits-cBeam");
+        configurator.setRateLimit(address(rateLimits), haloRateLimits[0].key, 0, 0);
+
+        // Check cBEAM can update the rate limits within the PAS bounds
+        for (uint256 i = 0; i < haloRateLimits.length; i++) {
+            uint256 snapshot = vm.snapshotState();
+            _checkTestHaloRateLimitUpdates(configurator, address(rateLimits), cBeam, haloRateLimits[i]);
+            vm.revertToStateAndDelete(snapshot);
+        }
+
+        bytes memory removeNfatHalo = abi.encodeCall(PauControllerTestLike.removeIntegrations, (nfatHaloIds));
+
+        // Check only the paired cBEAM can call Controller actions
+        vm.expectRevert("Configurator/not-authorized-controller-cBeam");
+        configurator.callControllerAction(controller, removeNfatHalo);
+
+        // Check cBEAM cannot call Controller action, since none is enabled
+        vm.prank(cBeam);
+        vm.expectRevert("Configurator/not-valid-data");
+        configurator.callControllerAction(controller, removeNfatHalo);
+    }
+
+    function _checkTestHaloRateLimitUpdates(
+        PASConfiguratorTestLike configurator,
+        address rateLimits,
+        address cBeam,
+        TestHaloRateLimit memory init
+    ) internal {
+        PASBeamStateTestLike beamState = PASBeamStateTestLike(addr.addr("PAS_STATE"));
+        uint256 hop       = beamState.getHop(rateLimits);
+        uint256 maxChange = beamState.getMaxChange(rateLimits);
+        uint256 maxAmount = init.maxAmount * maxChange / WAD;
+        uint256 slope     = init.slope * maxChange / WAD;
+
+        vm.startPrank(cBeam);
+
+        // Increases are bounded by maxChange
+        vm.expectRevert("Configurator/exceeds-max-amount");
+        configurator.setRateLimit(rateLimits, init.key, maxAmount + 1, init.slope);
+        vm.expectRevert("Configurator/exceeds-max-slope");
+        configurator.setRateLimit(rateLimits, init.key, init.maxAmount, slope + 1);
+
+        // The first increase is allowed immediately
+        configurator.setRateLimit(rateLimits, init.key, maxAmount, slope);
+        _checkTestHaloRateLimit(rateLimits, init.key, maxAmount, slope);
+
+        // A further increase must wait for the hop
+        vm.expectRevert("Configurator/increment-too-soon");
+        configurator.setRateLimit(rateLimits, init.key, maxAmount * maxChange / WAD, slope);
+
+        skip(hop);
+
+        configurator.setRateLimit(rateLimits, init.key, maxAmount * maxChange / WAD, slope * maxChange / WAD);
+        _checkTestHaloRateLimit(rateLimits, init.key, maxAmount * maxChange / WAD, slope * maxChange / WAD);
+
+        // Lower the rate limit to zero (protective reduction, no hop required)
+        configurator.setRateLimit(rateLimits, init.key, 0, 0);
+        _checkTestHaloRateLimit(rateLimits, init.key, 0, 0);
+
+        // Without registered initial rate limits, cBEAM cannot restore the rate limit from zero
+        skip(hop);
+        vm.expectRevert("Configurator/exceeds-max-amount");
+        configurator.setRateLimit(rateLimits, init.key, init.maxAmount, init.slope);
+
+        vm.stopPrank();
+    }
+
+    function _checkTestHaloRateLimit(address rateLimits, bytes32 key, uint256 maxAmount, uint256 slope) internal view {
+        RateLimitsLike.RateLimitData memory data = RateLimitsLike(rateLimits).getRateLimitData(key);
+        assertEq(data.maxAmount, maxAmount, "TestError/test-halo-unexpected-rate-limit-max-amount");
+        assertEq(data.slope, slope, "TestError/test-halo-unexpected-rate-limit-slope");
     }
 
     function _checkBeaconSelectorsNotDispatched(address beacon, IEnumerableIntegrations.Config memory config) internal view {

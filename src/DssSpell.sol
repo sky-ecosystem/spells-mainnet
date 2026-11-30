@@ -23,6 +23,20 @@ import { DssAutoLineAbstract } from "dss-interfaces/dss/DssAutoLineAbstract.sol"
 // Note: The solc version in the copied dependency is set to 0.8.16 to match the rest of the project and the import was updated to the local path within the project.
 import { BeaconConfig } from "./dependencies/diamond-pau/libraries/BeaconConfig.sol";
 
+interface BeamStateLike {
+    function addCBeam(address cBeam) external;
+    function addRateLimits(address rateLimits_) external;
+    function setCBeamForRateLimits(address rateLimits_, address cBeam) external;
+    function addController(address controller) external;
+    function setCBeamForController(address controller, address cBeam) external;
+    function addInitControllerActions(bytes calldata data, address controller) external returns (bytes32 key);
+    function addInitRateLimits(bytes32 key, address rateLimits_, uint256 maxAmount, uint256 slope) external;
+}
+
+interface ControllerLike {
+    function removeIntegrations(bytes32[] calldata ids) external;
+}
+
 interface StarGuardLike {
     function plot(address addr_, bytes32 tag_) external;
 }
@@ -62,10 +76,19 @@ contract DssSpellAction is DssAction {
     address internal immutable MKR_SKY           = DssExecLib.getChangelogAddress("MKR_SKY");
     address internal immutable PAU_BEACON        = DssExecLib.getChangelogAddress("PAU_BEACON");
     address internal immutable OSERO_STARGUARD   = DssExecLib.getChangelogAddress("OSERO_STARGUARD");
+    address internal immutable PAS_STATE         = DssExecLib.getChangelogAddress("PAS_STATE");
 
     address internal constant NFAT_PRIME_FACET = 0x74d139d6e730F29D62F2Acc6A3b59dF2f2d6D9A8;
     address internal constant NFAT_HALO_FACET  = 0xFB0b4Ff6507d57a0ac7BD10b53C1F2De827F87C1;
     address internal constant SWAP_ASSET_FACET = 0x68A6f3b1d189d00A226A8C710B45a4bb93A74B79;
+
+    address internal constant SPARK_PAS_CBEAM           = 0x492aae70E59551768BAF3c7159d3f951B6ed76Fe;
+    address internal constant SPARK_SLL_PAU_RATE_LIMITS = 0x03ab480f320fdb14a2e17eD7aaE230acf7bA7661;
+    address internal constant SPARK_SLL_PAU_CONTROLLER  = 0x27d6e586b81ec506B620D80Dfd59eB810dC1e988;
+
+    address internal constant TEST_HALO_PAS_CBEAM   = 0x5913E9E1E5833Fd942957b094eBbA55743ccf95E;
+    address internal constant TEST_HALO_RATE_LIMITS = 0x372d6D3f411039B2341203EAB3CCC89D799aC0AE;
+    address internal constant TEST_HALO_CONTROLLER  = 0x37F628D95ceC5aDA038A1cca734573dbcb79d1cB;
 
     // ---------- Osero Spell ----------
     address internal constant OSERO_SPELL      = 0x23746C0C71a05428a59f4EF05dd45671E1f46d06;
@@ -118,7 +141,7 @@ contract DssSpellAction is DssAction {
         // Decrease WBTC-C Proportional Kick Incentive (chip) by 0.10 percentage points, from 0.10% to 0%.
         DssExecLib.setKeeperIncentivePercent("WBTC-C", 0);
 
-        // ---------- Whitelist NFATPrimeFacet, NFATHaloFacet, and SwapAssetFacet on Sky Beacon ----------
+        // ---------- Whitelist NFATPrimeFacet and NFATHaloFacet on Sky Beacon ----------
         // Forum: https://forum.skyeco.com/t/technical-scope-for-whitelisting-new-nfat-facets/28516
         // Poll: https://vote.sky.money/polling/QmcSj3Aa
 
@@ -141,23 +164,133 @@ contract DssSpellAction is DssAction {
             facet:  NFAT_HALO_FACET
         });
 
-        // TODO: The action is not yet added in the executive sheet
+        // ---------- Register SwapAssetFacet and Activate cBEAM for Spark's SLL DPAU ----------
+        // Forum: https://forum.skyeco.com/t/technical-scope-to-register-swapassetfacet-and-spark-s-sll-dpau-cbeam-activation/28517
+
         // Whitelist SwapAssetFacet on the Ethereum DPAU Beacon
         // Note: This is subtitle and the actions are following below
 
-        // BeaconConfig.setSwapAssetIntegration with the following arguments:
-         BeaconConfig.setSwapAssetIntegration({
+        // Call BeaconConfig.setSwapAssetIntegration with the following arguments:
+        BeaconConfig.setSwapAssetIntegration({
             // beacon: PAU_BEACON (0x829dC2b7E94B1954F0764E573f2E0d45Afa28199)
             beacon: PAU_BEACON,
-            // facet: SWAP_ASSET_FACET (0x68A6f3b1d189d00A226A8C710B45a4bb93A74B79)
+            // facet: 0x68A6f3b1d189d00A226A8C710B45a4bb93A74B79
             facet:  SWAP_ASSET_FACET
         });
 
-        // ---------- Register the Spark Controller and Rate Limits in BeamState on Mainnet and Pair the Operator Multisig as a cBEAM ----------
-        // Forum: TBD
+        // Activate cBEAM for Spark's Ethereum SLL DPAU
+        // Note: This is subtitle and the actions are following below
 
-        // ---------- Register the Test Halo Controller and Rate Limits in BeamState on Mainnet and Pair the Operator Multisig as a cBEAM ----------
-        // Forum: TBD
+        // Call PAS_STATE.addCBeam with the following arguments:
+        BeamStateLike(PAS_STATE).addCBeam(
+            // cBeam: 0x492aae70E59551768BAF3c7159d3f951B6ed76Fe
+            SPARK_PAS_CBEAM
+        );
+
+        // Call PAS_STATE.addRateLimits with the following arguments:
+        BeamStateLike(PAS_STATE).addRateLimits(
+            // rateLimits_: 0x03ab480f320fdb14a2e17eD7aaE230acf7bA7661
+            SPARK_SLL_PAU_RATE_LIMITS
+        );
+
+        // Call PAS_STATE.setCBeamForRateLimits with the following arguments:
+        BeamStateLike(PAS_STATE).setCBeamForRateLimits(
+            // rateLimits_: 0x03ab480f320fdb14a2e17eD7aaE230acf7bA7661
+            SPARK_SLL_PAU_RATE_LIMITS,
+            // cBeam: 0x492aae70E59551768BAF3c7159d3f951B6ed76Fe
+            SPARK_PAS_CBEAM
+        );
+
+        // Call PAS_STATE.addController with the following arguments:
+        BeamStateLike(PAS_STATE).addController(
+            // controller: 0x27d6e586b81ec506B620D80Dfd59eB810dC1e988
+            SPARK_SLL_PAU_CONTROLLER
+        );
+
+        // Call PAS_STATE.setCBeamForController with the following arguments:
+        BeamStateLike(PAS_STATE).setCBeamForController(
+            // controller: 0x27d6e586b81ec506B620D80Dfd59eB810dC1e988
+            SPARK_SLL_PAU_CONTROLLER,
+            // cBeam: 0x492aae70E59551768BAF3c7159d3f951B6ed76Fe
+            SPARK_PAS_CBEAM
+        );
+
+        // Call PAS_STATE.addInitControllerActions with the following arguments:
+        bytes32[] memory swapAssetIntegrationIds = new bytes32[](1);
+        swapAssetIntegrationIds[0] = "SWAP_ASSET_FACET";
+        BeamStateLike(PAS_STATE).addInitControllerActions(
+            // data: ABI-encoded removeIntegrations(bytes32[]) with SWAP_ASSET_FACET as the sole integration ID
+            abi.encodeCall(ControllerLike.removeIntegrations, (swapAssetIntegrationIds)),
+            // controller: 0x27d6e586b81ec506B620D80Dfd59eB810dC1e988
+            SPARK_SLL_PAU_CONTROLLER
+        );
+
+        // Configure the initial USDS-to-USDT swap rate limit in PAS
+        // Note: This is subtitle and the actions are following below
+
+        // Call PAS_STATE.addInitRateLimits with the following arguments:
+        BeamStateLike(PAS_STATE).addInitRateLimits({
+            // key: 0x5f00748b7c4ab712176d8c8fd5aa13827a010c43b3c624cfa4caf56fc588b39e
+            key:         0x5f00748b7c4ab712176d8c8fd5aa13827a010c43b3c624cfa4caf56fc588b39e,
+            // rateLimits_: 0x03ab480f320fdb14a2e17eD7aaE230acf7bA7661
+            rateLimits_: SPARK_SLL_PAU_RATE_LIMITS,
+            // maxAmount: 10 million USDS
+            maxAmount:   10 * MILLION * WAD,
+            // slope: 200 million USDS per day
+            slope:       200 * MILLION * WAD / 1 days
+        });
+
+        // Configure the initial USDT-to-USDS swap rate limit in PAS
+        // Note: This is subtitle and the actions are following below
+
+        // Call PAS_STATE.addInitRateLimits with the following arguments:
+        BeamStateLike(PAS_STATE).addInitRateLimits({
+            // key: 0xc2c667eed28a94ce69475599aa8145917a447a9c6259b084a78e763dc090c294
+            key:         0xc2c667eed28a94ce69475599aa8145917a447a9c6259b084a78e763dc090c294,
+            // rateLimits_: 0x03ab480f320fdb14a2e17eD7aaE230acf7bA7661
+            rateLimits_: SPARK_SLL_PAU_RATE_LIMITS,
+            // maxAmount: 10 million USDT
+            maxAmount:   10 * MILLION * 10 ** 6,
+            // slope: 200 million USDT per day
+            slope:       200 * MILLION * 10 ** 6 / 1 days
+        });
+
+        // ---------- Activate cBEAM for Test Halo's DPAU ----------
+        // Forum: https://forum.skyeco.com/t/technical-scope-for-test-halo-cbeam-activation/28544
+
+        // Call PAS_STATE.addCBeam with the following arguments:
+        BeamStateLike(PAS_STATE).addCBeam(
+            // cBeam: 0x5913E9E1E5833Fd942957b094eBbA55743ccf95E
+            TEST_HALO_PAS_CBEAM
+        );
+
+        // Call PAS_STATE.addRateLimits with the following arguments:
+        BeamStateLike(PAS_STATE).addRateLimits(
+            // rateLimits_: 0x372d6D3f411039B2341203EAB3CCC89D799aC0AE
+            TEST_HALO_RATE_LIMITS
+        );
+
+        // Call PAS_STATE.addController with the following arguments:
+        BeamStateLike(PAS_STATE).addController(
+            // controller: 0x37F628D95ceC5aDA038A1cca734573dbcb79d1cB
+            TEST_HALO_CONTROLLER
+        );
+
+        // Call PAS_STATE.setCBeamForRateLimits with the following arguments:
+        BeamStateLike(PAS_STATE).setCBeamForRateLimits(
+            // rateLimits_: 0x372d6D3f411039B2341203EAB3CCC89D799aC0AE
+            TEST_HALO_RATE_LIMITS,
+            // cBeam: 0x5913E9E1E5833Fd942957b094eBbA55743ccf95E
+            TEST_HALO_PAS_CBEAM
+        );
+
+        // Call PAS_STATE.setCBeamForController with the following arguments:
+        BeamStateLike(PAS_STATE).setCBeamForController(
+            // controller: 0x37F628D95ceC5aDA038A1cca734573dbcb79d1cB
+            TEST_HALO_CONTROLLER,
+            // cBeam: 0x5913E9E1E5833Fd942957b094eBbA55743ccf95E
+            TEST_HALO_PAS_CBEAM
+        );
 
         // ---------- DAO Resolution to appoint Fortification Foundation as supervisor of RWAF ----------
         // Forum: https://forum.skyeco.com/t/dao-resolution-rwa-foundation-service-provider-changes/22866/3
