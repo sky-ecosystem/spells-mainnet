@@ -4738,7 +4738,7 @@ contract DssSpellTestBase is Config, DssTest {
         _checkSubProxyWards(subProxy, starGuard);
 
         // Ensure no other address is allowed to pull tokens from the SubProxy
-        _ensureNoAllowancesEverGiven(subProxy, token);
+        _ensureNoOutstandingAllowances(subProxy, token);
 
         // Check source balance
         uint256 subProxyBefore    = GemAbstract(token).balanceOf(subProxy);
@@ -4774,7 +4774,7 @@ contract DssSpellTestBase is Config, DssTest {
         }
     }
 
-    function _ensureNoAllowancesEverGiven(address owner, address token) internal {
+    function _ensureNoOutstandingAllowances(address owner, address token) internal {
         bytes32[] memory topics = new bytes32[](2);
         topics[0] = keccak256("Approval(address,address,uint256)");
         topics[1] = bytes32(uint256(uint160(owner)));
