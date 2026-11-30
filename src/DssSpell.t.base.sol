@@ -4763,10 +4763,35 @@ contract DssSpellTestBase is Config, DssTest {
         assertGe(GemAbstract(token).balanceOf(destination), destinationBefore + amount, "TestError/SubProxyTransfer/destination-balance");
     }
 
+    function _getLogs(uint256 fromBlock, uint256 toBlock, address target, bytes32[] memory topics)
+        internal
+        returns (Vm.EthGetLogs[] memory logs)
+    {
+        uint256 RPC_LOGS_MAX_BLOCK_RANGE = vm.envOr("RPC_LOGS_MAX_BLOCK_RANGE", uint256(100_000)); // adjust the number according to your RPC provider
+        require(fromBlock <= toBlock, "TestError/getLogs/invalid-block-range");
+        uint256 numChunks = (toBlock - fromBlock) / RPC_LOGS_MAX_BLOCK_RANGE + 1;
+        Vm.EthGetLogs[][] memory chunks = new Vm.EthGetLogs[][](numChunks);
+        uint256 total;
+        for (uint256 i = 0; i < numChunks; i++) {
+            uint256 chunkFrom = fromBlock + i * RPC_LOGS_MAX_BLOCK_RANGE;
+            uint256 chunkTo   = chunkFrom + RPC_LOGS_MAX_BLOCK_RANGE - 1;
+            if (chunkTo > toBlock) chunkTo = toBlock;
+            chunks[i] = vm.eth_getLogs(chunkFrom, chunkTo, target, topics);
+            total += chunks[i].length;
+        }
+        logs = new Vm.EthGetLogs[](total);
+        uint256 k;
+        for (uint256 i = 0; i < numChunks; i++) {
+            for (uint256 j = 0; j < chunks[i].length; j++) {
+                logs[k++] = chunks[i][j];
+            }
+        }
+    }
+
     function _checkSubProxyWards(address subProxy, address starGuard) internal {
         bytes32[] memory topics = new bytes32[](1);
         topics[0] = keccak256("Rely(address)");
-        Vm.EthGetLogs[] memory logs = vm.eth_getLogs(0, block.number, subProxy, topics);
+        Vm.EthGetLogs[] memory logs = _getLogs(0, block.number, subProxy, topics);
         for (uint256 i = 0; i < logs.length; i++) {
             address usr = address(uint160(uint256(logs[i].topics[1])));
             if (usr == pauseProxy || usr == starGuard) continue;
@@ -4778,7 +4803,7 @@ contract DssSpellTestBase is Config, DssTest {
         bytes32[] memory topics = new bytes32[](2);
         topics[0] = keccak256("Approval(address,address,uint256)");
         topics[1] = bytes32(uint256(uint160(owner)));
-        Vm.EthGetLogs[] memory logs = vm.eth_getLogs(0, block.number, token, topics);
+        Vm.EthGetLogs[] memory logs = _getLogs(0, block.number, token, topics);
         for (uint256 i = 0; i < logs.length; i++) {
             address spender = address(uint160(uint256(logs[i].topics[2])));
             assertEq(GemAbstract(token).allowance(owner, spender), 0, "TestError/SubProxyTransfer/unexpected-subproxy-allowance");
