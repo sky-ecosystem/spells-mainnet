@@ -65,6 +65,7 @@ contract DssSpellAction is DssAction {
 
     address internal constant NFAT_PRIME_FACET = 0x74d139d6e730F29D62F2Acc6A3b59dF2f2d6D9A8;
     address internal constant NFAT_HALO_FACET  = 0xFB0b4Ff6507d57a0ac7BD10b53C1F2De827F87C1;
+    address internal constant SWAP_ASSET_FACET = 0x68A6f3b1d189d00A226A8C710B45a4bb93A74B79;
 
     // ---------- Osero Spell ----------
     address internal constant OSERO_SPELL      = 0x23746C0C71a05428a59f4EF05dd45671E1f46d06;
@@ -117,7 +118,7 @@ contract DssSpellAction is DssAction {
         // Decrease WBTC-C Proportional Kick Incentive (chip) by 0.10 percentage points, from 0.10% to 0%.
         DssExecLib.setKeeperIncentivePercent("WBTC-C", 0);
 
-        // ---------- Whitelist NFATPrimeFacet, NFAThaloFacet, and swapfacet on Sky Beacon ----------
+        // ---------- Whitelist NFATPrimeFacet, NFATHaloFacet, and SwapAssetFacet on Sky Beacon ----------
         // Forum: https://forum.skyeco.com/t/technical-scope-for-whitelisting-new-nfat-facets/28516
         // Poll: https://vote.sky.money/polling/QmcSj3Aa
 
@@ -140,7 +141,17 @@ contract DssSpellAction is DssAction {
             facet:  NFAT_HALO_FACET
         });
 
-        // TBD Add swapfacet integration on the Ethereum DPAU Beacon
+        // TODO: The action is not yet added in the executive sheet
+        // Whitelist SwapAssetFacet on the Ethereum DPAU Beacon
+        // Note: This is subtitle and the actions are following below
+
+        // BeaconConfig.setSwapAssetIntegration with the following arguments:
+         BeaconConfig.setSwapAssetIntegration({
+            // beacon: PAU_BEACON (0x829dC2b7E94B1954F0764E573f2E0d45Afa28199)
+            beacon: PAU_BEACON,
+            // facet: SWAP_ASSET_FACET (0x68A6f3b1d189d00A226A8C710B45a4bb93A74B79)
+            facet:  SWAP_ASSET_FACET
+        });
 
         // ---------- Register the Spark Controller and Rate Limits in BeamState on Mainnet and Pair the Operator Multisig as a cBEAM ----------
         // Forum: TBD

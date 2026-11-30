@@ -1357,26 +1357,32 @@ contract DssSpellTest is DssSpellTestBase {
 
     // SPELL-SPECIFIC TESTS GO BELOW
 
-    function testWhitelistNFATFacetsOnPauBeacon() public {
+    function testWhitelistFacetsOnPauBeacon() public {
         IEnumerableIntegrations beacon = IEnumerableIntegrations(addr.addr("PAU_BEACON"));
         address nfatPrimeFacet         = 0x74d139d6e730F29D62F2Acc6A3b59dF2f2d6D9A8;
         address nfatHaloFacet          = 0xFB0b4Ff6507d57a0ac7BD10b53C1F2De827F87C1;
+        address swapAssetFacet         = 0x68A6f3b1d189d00A226A8C710B45a4bb93A74B79;
 
         IEnumerableIntegrations.Integration memory expectedPrime = BeaconConfig.buildNFATPrimeIntegration(nfatPrimeFacet);
         IEnumerableIntegrations.Integration memory expectedHalo  = BeaconConfig.buildNFATHaloIntegration(nfatHaloFacet);
+        IEnumerableIntegrations.Integration memory expectedSwap  = BeaconConfig.buildSwapAssetIntegration(swapAssetFacet);
         assertEq(expectedPrime.id, "NFAT_PRIME_FACET", "TestError/unexpected-nfat-prime-id");
         assertEq(expectedHalo.id,  "NFAT_HALO_FACET",  "TestError/unexpected-nfat-halo-id");
+        assertEq(expectedSwap.id,  "SWAP_ASSET_FACET", "TestError/unexpected-swap-asset-id");
         assertEq(expectedPrime.config.wires.length, 7,  "TestError/unexpected-nfat-prime-wires-count");
         assertEq(expectedHalo.config.wires.length,  12, "TestError/unexpected-nfat-halo-wires-count");
+        assertEq(expectedSwap.config.wires.length,  5,  "TestError/unexpected-swap-asset-wires-count");
 
         // Check integrations are not registered before the spell
         assertEq(beacon.getConfig(expectedPrime.id).facet, address(0), "TestError/nfat-prime-already-set");
         assertEq(beacon.getConfig(expectedHalo.id).facet,  address(0), "TestError/nfat-halo-already-set");
+        assertEq(beacon.getConfig(expectedSwap.id).facet,  address(0), "TestError/swap-asset-already-set");
         IEnumerableIntegrations.Integration[] memory integrationsBefore = beacon.integrations();
 
         // Check none of the new call selectors is already routed (no selector collisions)
         _checkBeaconSelectorsNotDispatched(address(beacon), expectedPrime.config);
         _checkBeaconSelectorsNotDispatched(address(beacon), expectedHalo.config);
+        _checkBeaconSelectorsNotDispatched(address(beacon), expectedSwap.config);
 
         // Execute spell
         _vote(address(spell));
@@ -1386,13 +1392,15 @@ contract DssSpellTest is DssSpellTestBase {
         // Check new integrations match the audited BeaconConfig builders
         assertEq(abi.encode(beacon.getConfig(expectedPrime.id)), abi.encode(expectedPrime.config), "TestError/nfat-prime-config");
         assertEq(abi.encode(beacon.getConfig(expectedHalo.id)),  abi.encode(expectedHalo.config),  "TestError/nfat-halo-config");
+        assertEq(abi.encode(beacon.getConfig(expectedSwap.id)),  abi.encode(expectedSwap.config),  "TestError/swap-asset-config");
 
         // Check selector routing of the new integrations
         _checkBeaconDispatches(address(beacon), _toBeaconTestConfig(expectedPrime.config));
         _checkBeaconDispatches(address(beacon), _toBeaconTestConfig(expectedHalo.config));
+        _checkBeaconDispatches(address(beacon), _toBeaconTestConfig(expectedSwap.config));
 
-        // Check only the two integrations are added and existing ones, including their selector routing, are unchanged
-        assertEq(beacon.integrations().length, integrationsBefore.length + 2, "TestError/unexpected-integrations-count");
+        // Check only the three integrations are added and existing ones, including their selector routing, are unchanged
+        assertEq(beacon.integrations().length, integrationsBefore.length + 3, "TestError/unexpected-integrations-count");
         for (uint256 i = 0; i < integrationsBefore.length; i++) {
             assertEq(
                 abi.encode(beacon.getConfig(integrationsBefore[i].id)),
