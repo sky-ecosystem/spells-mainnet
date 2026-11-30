@@ -727,6 +727,10 @@ interface ERC4626ControllerLike {
     function erc4626_deposit(address vault, uint256 amount, uint256 minSharesOut) external returns (uint256 shares);
 }
 
+interface SubProxyMethodsLike {
+    function transfer(address token, address to, uint256 amount) external;
+}
+
 contract DssSpellTestBase is Config, DssTest {
     using stdStorage for StdStorage;
 
@@ -4743,7 +4747,13 @@ contract DssSpellTestBase is Config, DssTest {
 
         // Execute spell
         _vote(address(spell));
-        vm.recordLogs();
+        vm.expectCall(
+            subProxy,
+            abi.encodeCall(SubProxyLike.exec, (
+                addr.addr("SUBPROXY_METHODS"),
+                abi.encodeWithSelector(SubProxyMethodsLike.transfer.selector, token, destination, amount)
+            ))
+        );
         _scheduleWaitAndCast(address(spell));
         assertTrue(spell.done(), "TestError/SubProxyTransfer/spell-not-done");
 
