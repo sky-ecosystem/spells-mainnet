@@ -1,5 +1,5 @@
 # spells-mainnet
-![Build Status](https://github.com/makerdao/spells-mainnet/actions/workflows/.github/workflows/tests.yaml/badge.svg?branch=master)
+[![Build Status](https://github.com/makerdao/spells-mainnet/actions/workflows/.github/workflows/tests.yaml/badge.svg?branch=master)](https://github.com/sky-ecosystem/spells-mainnet/actions/workflows/tests.yaml)
 
 Staging repo for MakerDAO executive spells.
 
