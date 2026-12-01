@@ -1402,6 +1402,28 @@ contract DssSpellTest is DssSpellTestBase {
 
     // SPELL-SPECIFIC TESTS GO BELOW
 
+    function testTransferUSDSFromGroveSubProxy() public {
+        address groveSubProxy   = addr.addr("GROVE_SUBPROXY");
+        address groveFoundation = wallets.addr("GROVE_FOUNDATION");
+
+        uint256 amount = 6_000_000 * WAD;
+
+        uint256 groveBefore           = usds.balanceOf(groveSubProxy);
+        uint256 groveFoundationBefore = usds.balanceOf(groveFoundation);
+
+        // Check source balance
+        assertGe(groveBefore, amount, "TestError/insufficient-grove-usds");
+
+        // Execute spell
+        _vote(address(spell));
+        _scheduleWaitAndCast(address(spell));
+        assertTrue(spell.done(), "TestError/spell-not-done");
+
+        // Check balance changes
+        assertEq(usds.balanceOf(groveSubProxy), groveBefore - amount, "TestError/grove-usds-balance");
+        assertEq(usds.balanceOf(groveFoundation), groveFoundationBefore + amount, "TestError/grove-foundation-usds-balance");
+    }
+
     function testWhitelistFacetsOnPauBeacon() public {
         IEnumerableIntegrations beacon = IEnumerableIntegrations(addr.addr("PAU_BEACON"));
         address nfatPrimeFacet         = 0x74d139d6e730F29D62F2Acc6A3b59dF2f2d6D9A8;

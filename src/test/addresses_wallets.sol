@@ -166,6 +166,9 @@ contract Wallets {
         // Skybase Foundation Grant
         addr["SKYBASE_FOUNDATION"]           = 0x58B945c8Ce34BD8cEA3Fc0437626F9F87d58A621;
 
+        // Grove Foundation Multisig
+        addr["GROVE_FOUNDATION"]             = 0xE3EC4CC359E68c9dCE15Bf667b1aD37Df54a5a42;
+
         // Vest Managers
         addr["PULLUP_LABS_VEST_MGR"]         = 0x9B6213D350A4AFbda2361b6572A07C90c22002F1;
 
