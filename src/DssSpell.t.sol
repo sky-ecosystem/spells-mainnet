@@ -1375,34 +1375,19 @@ contract DssSpellTest is DssSpellTestBase {
     // SPELL-SPECIFIC TESTS GO BELOW
 
     function testTransferUSDSFromAgentSubProxies() public {
-        address amatsuSubProxy        = addr.addr("AMATSU_SUBPROXY");
-        address ozoneSubProxy         = addr.addr("OZONE_SUBPROXY");
-        address ccea1SubProxy         = addr.addr("CCEA1_SUBPROXY");
         address skyFrontierFoundation = wallets.addr("SKY_FRONTIER_FOUNDATION");
 
-        uint256 amatsuAmount = 6_000_000 * WAD;
-        uint256 ozoneAmount  = 4_000_000 * WAD;
-        uint256 ccea1Amount  = 15_000_000 * WAD;
+        _testTransferFromSubProxy("AMATSU", skyFrontierFoundation, address(usds), 6_000_000 * WAD);
+        _testTransferFromSubProxy("OZONE",  skyFrontierFoundation, address(usds), 4_000_000 * WAD);
+        _testTransferFromSubProxy("CCEA1",  skyFrontierFoundation, address(usds), 15_000_000 * WAD);
 
-        uint256 amatsuBefore = usds.balanceOf(amatsuSubProxy);
-        uint256 ozoneBefore  = usds.balanceOf(ozoneSubProxy);
-        uint256 ccea1Before  = usds.balanceOf(ccea1SubProxy);
-        uint256 sffBefore    = usds.balanceOf(skyFrontierFoundation);
+        // Check that the destination received the exact total amount
+        uint256 sffBefore = usds.balanceOf(skyFrontierFoundation);
 
-        // Check source balances
-        assertGe(amatsuBefore, amatsuAmount, "TestError/insufficient-amatsu-usds");
-        assertGe(ozoneBefore, ozoneAmount, "TestError/insufficient-ozone-usds");
-        assertGe(ccea1Before, ccea1Amount, "TestError/insufficient-ccea1-usds");
-
-        // Execute spell
         _vote(address(spell));
         _scheduleWaitAndCast(address(spell));
         assertTrue(spell.done(), "TestError/spell-not-done");
 
-        // Check balance changes
-        assertEq(usds.balanceOf(amatsuSubProxy), amatsuBefore - amatsuAmount, "TestError/amatsu-usds-balance");
-        assertEq(usds.balanceOf(ozoneSubProxy), ozoneBefore - ozoneAmount, "TestError/ozone-usds-balance");
-        assertEq(usds.balanceOf(ccea1SubProxy), ccea1Before - ccea1Amount, "TestError/ccea1-usds-balance");
         assertEq(usds.balanceOf(skyFrontierFoundation), sffBefore + 25_000_000 * WAD, "TestError/sff-usds-balance");
     }
 }
