@@ -4767,7 +4767,7 @@ contract DssSpellTestBase is Config, DssTest {
         internal
         returns (Vm.EthGetLogs[] memory logs)
     {
-        uint256 RPC_LOGS_MAX_BLOCK_RANGE = vm.envOr("RPC_LOGS_MAX_BLOCK_RANGE", uint256(100_000)); // adjust the number according to your RPC provider
+        uint256 RPC_LOGS_MAX_BLOCK_RANGE = vm.envOr("RPC_LOGS_MAX_BLOCK_RANGE", uint256(1_000_000)); // adjust the number according to your RPC provider
         require(fromBlock <= toBlock, "TestError/getLogs/invalid-block-range");
         uint256 numChunks = (toBlock - fromBlock) / RPC_LOGS_MAX_BLOCK_RANGE + 1;
         Vm.EthGetLogs[][] memory chunks = new Vm.EthGetLogs[][](numChunks);
