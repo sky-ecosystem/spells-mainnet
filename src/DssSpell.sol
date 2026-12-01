@@ -317,6 +317,7 @@ contract DssSpellAction is DssAction {
         // ---------- Test Halo Spell ----------
         // Forum: https://forum.skyeco.com/t/technical-scope-for-the-test-halo-launch-and-nfat-facility-initialization/28543
         // Poll: https://vote.sky.money/polling/QmcSj3Aa
+        // Poll: https://vote.sky.money/polling/Qmb95zHS
 
         // Note: The following steps outline the expected spell items from the Test Halo Spell
         // Note: Since the actions cannot be executed from the core spell, these will be done inside of Test Halo spell
@@ -366,6 +367,7 @@ contract DssSpellAction is DssAction {
         // rateLimits: 0x372d6D3f411039B2341203EAB3CCC89D799aC0AE
 
         // Launch Test Halo and Initialize the Test NFAT Facility
+        // Action TBD
 
         // ---------- Update SafeHarbor Agreement ----------
         // Atlas: https://sky-atlas.io/#fcd868db-4a91-4ee0-baf5-1ebd40fc651e
@@ -382,6 +384,8 @@ contract DssSpellAction is DssAction {
 
         // ---------- Spark Proxy Spell ----------
         // Forum: https://forum.skyeco.com/t/december-3-2026-proposed-changes-to-spark-for-upcoming-spell/28472
+        // Forum: https://forum.skyeco.com/t/december-3-2026-proposed-changes-to-spark-for-upcoming-spell/28472/2
+        // Forum: https://forum.skyeco.com/t/december-3-2026-proposed-changes-to-spark-for-upcoming-spell/28472/9
         // Poll: https://snapshot.org/#/s:sparkfi.eth/proposal/0x3cbcaa49797502d27203d7c9c07091a20949a50ec98413440cd40a2de9e8eaf2
         // Poll: https://snapshot.org/#/s:sparkfi.eth/proposal/0x288d28415e2528df44c1fe7fecc4df6a44c839b0f62045a62aaee35281495f20
         // Poll: https://snapshot.org/#/s:sparkfi.eth/proposal/0x097831cb52e6a9287a0d9f47b21de99b194d0846320585f7f29d4a35a2dd29a1

@@ -1504,8 +1504,8 @@ contract DssSpellTest is DssSpellTestBase {
         // Check the initial rate limit keys are the SLL swap initiate keys towards the Ethereum spUSDT DPAU
         {
             SwapAssetFacetTestLike swapAssetFacet = SwapAssetFacetTestLike(0x68A6f3b1d189d00A226A8C710B45a4bb93A74B79);
-            address spUsdtPauController = addr.addr("SPARK_SPUSDT_PAU_CONTROLLER");
-            address spUsdtPauAlmProxy   = addr.addr("SPARK_SPUSDT_PAU_ALM_PROXY");
+            address spUsdtPauController = 0x7AF1b9f9c505AA96a80455C79b90076cD6fC6b1B;
+            address spUsdtPauAlmProxy   = 0x982e90885e21cfDE0557A96bac1a65Fdafc0D29b;
             address usds                = addr.addr("USDS");
             address usdt                = addr.addr("USDT");
 
