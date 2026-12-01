@@ -126,7 +126,7 @@ contract DssSpellAction is DssAction {
 
         // ---------- Set WBTC Liquidation Incentives to 0 ----------
         // Forum: https://forum.skyeco.com/t/december-3-2026-wbtc-a-wbtc-b-wbtc-c-kick-incentive-changes/28503
-        // Poll: TODO
+        // Poll: https://vote.sky.money/polling/QmZuSMk6
 
         // Decrease WBTC-A Flat Kick Incentive (tip) by 250 DAI, from 250 DAI to 0 DAI.
         DssExecLib.setKeeperIncentiveFlatRate("WBTC-A", 0);
@@ -171,6 +171,7 @@ contract DssSpellAction is DssAction {
 
         // ---------- Register SwapAssetFacet and Activate cBEAM for Spark's SLL DPAU ----------
         // Forum: https://forum.skyeco.com/t/technical-scope-to-register-swapassetfacet-and-spark-s-sll-dpau-cbeam-activation/28517
+        // Poll: https://vote.sky.money/polling/Qmb95zHS
 
         // Whitelist SwapAssetFacet on the Ethereum DPAU Beacon
         // Note: This is subtitle and the actions are following below
@@ -262,6 +263,7 @@ contract DssSpellAction is DssAction {
 
         // ---------- Activate cBEAM for Test Halo's DPAU ----------
         // Forum: https://forum.skyeco.com/t/technical-scope-for-test-halo-cbeam-activation/28544
+        // Poll: https://vote.sky.money/polling/Qmb95zHS
 
         // Call PAS_STATE.addCBeam with the following arguments:
         BeamStateLike(PAS_STATE).addCBeam(
@@ -362,10 +364,10 @@ contract DssSpellAction is DssAction {
         // accessControls: 0x241c83227a30D5C28Ab8641F99B2708ffb8B11e7
         // rateLimits: 0x372d6D3f411039B2341203EAB3CCC89D799aC0AE
 
-        // Test Halo Launch and NFAT Facility initialization
+        // Launch Test Halo and Initialize the Test NFAT Facility
 
         // ---------- Update SafeHarbor Agreement ----------
-        // Forum: TBD
+        // Atlas: https://sky-atlas.io/#fcd868db-4a91-4ee0-baf5-1ebd40fc651e
 
         // TBD
 
@@ -378,6 +380,8 @@ contract DssSpellAction is DssAction {
         // Atlas: https://sky-atlas.io/#dfa483c7-5adb-480e-9f82-c97cf4d0f74e
         // Poll: https://snapshot.org/#/s:sparkfi.eth/proposal/0xabde0f78f58d6c910c0160507680abf9ced827e5f6dea9bc6a227b1d677c9a1f
         // Poll: https://snapshot.org/#/s:sparkfi.eth/proposal/0xe06fa91d24ed8062f5295073697c01613020b4d4eeb36c0f6c995530a94c5206
+        // Poll: https://snapshot.box/#/s:sparkfi.eth/proposal/0x54da1c4607e67aac0b74bc8b1f9f510d832e14a56c50a0432cb755151f790dec
+        // Poll: https://snapshot.box/#/s:sparkfi.eth/proposal/0xe5ce326652237b01330131d3b5ef2dd682c5be506a59a63474a3af053969c2df
 
         // Whitelist Spark spell with address 0x369179a14F5911DFD5EA84893D39b3BD66dC6e64 and codehash 0xa79fa12f9c40f212c2e23ae31a045041e22babea4520f92a234c845ee53af6f7 in SPARK_STARGUARD, direct execution: No
         StarGuardLike(SPARK_STARGUARD).plot(SPARK_SPELL, SPARK_SPELL_HASH);
