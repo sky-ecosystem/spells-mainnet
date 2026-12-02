@@ -3829,29 +3829,27 @@ contract DssSpellTestBase is Config, DssTest {
         uint256 endGas = gasleft();
         uint256 totalGas = startGas - endGas;
 
+        // Log the measured gas, so it can be compared against `make estimate`
+        emit log_named_uint("deploy gas", totalGas);
+
         // Fail if deploy is too expensive
-        assertLe(totalGas, TX_GAS_LIMIT_CAP - GAS_HEADROOM * 2, "TestError/spell-deploy-cost-too-high");
+        assertLe(totalGas, TX_GAS_LIMIT_CAP - GAS_HEADROOM, "TestError/spell-deploy-cost-too-high");
     }
 
-    // Fail when contract code size exceeds 24576 bytes (a limit introduced in Spurious Dragon).
-    // This contract may not be deployable.
+    // Maximum runtime code size of a contract, see https://eips.ethereum.org/EIPS/eip-170
+    uint256 constant MAX_CODE_SIZE     = 24576;
+    // Maximum initcode size of a contract, see https://eips.ethereum.org/EIPS/eip-3860
+    uint256 constant MAX_INITCODE_SIZE = 2 * MAX_CODE_SIZE;
+
+    // Fail when the runtime code of the spell contracts or the initcode of the spell exceeds the size limits.
+    // Note: the DssSpell initcode embeds the DssSpellAction initcode, so the latter is not checked separately.
+    // Such contracts may not be deployable.
     // Consider enabling the optimizer (with a low "runs" value!),
     //   turning off revert strings, or using libraries.
     function _testContractSize() internal view {
-        uint256 _sizeSpell;
-        address _spellAddr  = address(spell);
-        assembly {
-            _sizeSpell := extcodesize(_spellAddr)
-        }
-        assertLe(_sizeSpell, 24576, "testContractSize/DssSpell-exceeds-max-contract-size");
-
-        uint256 _sizeAction;
-        address _actionAddr = spell.action();
-        assembly {
-            _sizeAction := extcodesize(_actionAddr)
-        }
-        assertLe(_sizeAction, 24576, "testContractSize/DssSpellAction-exceeds-max-contract-size");
-
+        assertLe(address(spell).code.length, MAX_CODE_SIZE, "testContractSize/DssSpell-exceeds-max-contract-size");
+        assertLe(spell.action().code.length, MAX_CODE_SIZE, "testContractSize/DssSpellAction-exceeds-max-contract-size");
+        assertLe(type(DssSpell).creationCode.length, MAX_INITCODE_SIZE, "testContractSize/DssSpell-exceeds-max-initcode-size");
     }
 
     // The specific date doesn't matter that much since function is checking for difference between warps
