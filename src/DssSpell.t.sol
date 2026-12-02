@@ -1346,7 +1346,17 @@ contract DssSpellTest is DssSpellTestBase {
     }
 
     function testPrimeAgentSpellExecutions() public { // add the `skipped` modifier to skip
-        PrimeAgentSpell[2] memory primeAgentSpells = [
+        PrimeAgentSpell[3] memory primeAgentSpells = [
+            PrimeAgentSpell({
+                // Insert Prime Agent StarGuards Chainlog key
+                starGuardKey: "TEST_HALO_STARGUARD",
+                // Insert Prime Agent spell address
+                addr: 0x55Bfa6B09875F79Be68FFaDd3135ec4C8eB1C4f4,
+                // Insert Prime Agent spell codehash
+                codehash: 0xa0e4500b3667f19ac759f7d9006c6ba21a4d87f6a5a120fb70cddff0f55bc5cb,
+                // Set to true if the Prime Agent spell is executed directly from core spell
+                directExecutionEnabled: false
+            }),
             PrimeAgentSpell({
                 // Insert Prime Agent StarGuards Chainlog key
                 starGuardKey: "SPARK_STARGUARD",

@@ -83,6 +83,7 @@ contract DssSpellAction is DssAction {
     address internal immutable MCD_IAM_AUTO_LINE     = DssExecLib.autoLine();
     address internal immutable MKR_SKY               = DssExecLib.getChangelogAddress("MKR_SKY");
     address internal immutable PAU_BEACON            = DssExecLib.getChangelogAddress("PAU_BEACON");
+    address internal immutable TEST_HALO_STARGUARD   = DssExecLib.getChangelogAddress("TEST_HALO_STARGUARD");
     address internal immutable SPARK_STARGUARD       = DssExecLib.getChangelogAddress("SPARK_STARGUARD");
     address internal immutable OSERO_STARGUARD       = DssExecLib.getChangelogAddress("OSERO_STARGUARD");
     address internal immutable PAS_STATE             = DssExecLib.getChangelogAddress("PAS_STATE");
@@ -105,6 +106,10 @@ contract DssSpellAction is DssAction {
     address internal constant TEST_HALO_PAS_CBEAM   = 0x5913E9E1E5833Fd942957b094eBbA55743ccf95E;
     address internal constant TEST_HALO_RATE_LIMITS = 0x372d6D3f411039B2341203EAB3CCC89D799aC0AE;
     address internal constant TEST_HALO_CONTROLLER  = 0x37F628D95ceC5aDA038A1cca734573dbcb79d1cB;
+
+    // ---------- Test Halo Spell ----------
+    address internal constant TEST_HALO_SPELL      = 0x55Bfa6B09875F79Be68FFaDd3135ec4C8eB1C4f4;
+    bytes32 internal constant TEST_HALO_SPELL_HASH = 0xa0e4500b3667f19ac759f7d9006c6ba21a4d87f6a5a120fb70cddff0f55bc5cb;
 
     // ---------- Spark Spell ----------
     address internal constant SPARK_SPELL      = 0x369179a14F5911DFD5EA84893D39b3BD66dC6e64;
@@ -357,8 +362,8 @@ contract DssSpellAction is DssAction {
         // Poll: https://vote.sky.money/polling/QmcSj3Aa
         // Poll: https://vote.sky.money/polling/Qmb95zHS
 
-        // Whitelist Test Halo spell with address TBD and codehash TBD in TEST_HALO_STARGUARD, direct execution: TBD
-        // Action TBD
+        // Whitelist Test Halo spell with address 0x55Bfa6B09875F79Be68FFaDd3135ec4C8eB1C4f4 and codehash 0xa0e4500b3667f19ac759f7d9006c6ba21a4d87f6a5a120fb70cddff0f55bc5cb in TEST_HALO_STARGUARD, direct execution: No
+        StarGuardLike(TEST_HALO_STARGUARD).plot(TEST_HALO_SPELL, TEST_HALO_SPELL_HASH);
 
         // ---------- Spark Proxy Spell ----------
         // Forum: https://forum.skyeco.com/t/december-3-2026-proposed-changes-to-spark-for-upcoming-spell/28472
