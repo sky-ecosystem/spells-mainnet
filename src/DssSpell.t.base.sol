@@ -3802,6 +3802,11 @@ contract DssSpellTestBase is Config, DssTest {
         assertTrue(spell.done(), "TestError/spell-not-done");
     }
 
+    // Maximum gas limit of a single transaction, see https://eips.ethereum.org/EIPS/eip-7825
+    uint256 constant TX_GAS_LIMIT_CAP = 2 ** 24; // 16,777,216
+    // Headroom for the transaction
+    uint256 constant GAS_HEADROOM     = 500 * THOUSAND;
+
     function _testCastCost() internal {
         _vote(address(spell));
         spell.schedule();
@@ -3815,7 +3820,7 @@ contract DssSpellTestBase is Config, DssTest {
 
         assertTrue(spell.done(), "TestError/spell-not-done");
         // Fail if cast is too expensive
-        assertLe(totalGas, 20 * MILLION, "TestError/spell-cast-cost-too-high");
+        assertLe(totalGas, TX_GAS_LIMIT_CAP - GAS_HEADROOM, "TestError/spell-cast-cost-too-high");
     }
 
     function _testDeployCost() internal {
@@ -3832,7 +3837,7 @@ contract DssSpellTestBase is Config, DssTest {
         }
 
         // Fail if deploy is too expensive
-        assertLe(totalGas, 30 * MILLION, "TestError/spell-deploy-cost-too-high");
+        assertLe(totalGas, TX_GAS_LIMIT_CAP - GAS_HEADROOM * 2, "TestError/spell-deploy-cost-too-high");
     }
 
     // Fail when contract code size exceeds 24576 bytes (a limit introduced in Spurious Dragon).
