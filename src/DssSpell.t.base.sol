@@ -3829,13 +3829,6 @@ contract DssSpellTestBase is Config, DssTest {
         uint256 endGas = gasleft();
         uint256 totalGas = startGas - endGas;
 
-        // Warn if deploy exceeds block target size
-        if (totalGas > 15 * MILLION) {
-            emit log("Warn: deploy gas exceeds average block target");
-            emit log_named_uint("    deploy gas", totalGas);
-            emit log_named_uint("  block target", 15 * MILLION);
-        }
-
         // Fail if deploy is too expensive
         assertLe(totalGas, TX_GAS_LIMIT_CAP - GAS_HEADROOM * 2, "TestError/spell-deploy-cost-too-high");
     }
