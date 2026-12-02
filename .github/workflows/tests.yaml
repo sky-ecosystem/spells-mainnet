@@ -37,6 +37,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+      - name: Check spell contract size
+        run: make check-size
+
       - name: Run Forge tests
         run: |
           make test
