@@ -165,10 +165,10 @@ contract DssSpellAction is DssAction {
         // Forum: https://forum.skyeco.com/t/bootstrapping-governance-poll-december-1-2026-temporary-use-of-genesis-capital-by-grove/28555
         // Poll: https://vote.sky.money/polling/QmWCEXGG
 
-        // Execute SUBPROXY_METHODS in GROVE_SUBPROXY to transfer 6 million USDS to the Grove Foundation Multisig at 0xE3EC4CC359E68c9dCE15Bf667b1aD37Df54a5a42
+        // Execute SUBPROXY_METHODS in GROVE_SUBPROXY to transfer 5 million USDS to the Grove Foundation Multisig at 0xE3EC4CC359E68c9dCE15Bf667b1aD37Df54a5a42
         SubProxyLike(GROVE_SUBPROXY).exec(
             SUBPROXY_METHODS,
-            abi.encodeWithSelector(SubProxyMethodsLike.transfer.selector, USDS, GROVE_FOUNDATION, 6 * MILLION * WAD)
+            abi.encodeWithSelector(SubProxyMethodsLike.transfer.selector, USDS, GROVE_FOUNDATION, 5 * MILLION * WAD)
         );
 
         // ---------- Whitelist NFATPrimeFacet and NFATHaloFacet on Sky Beacon ----------

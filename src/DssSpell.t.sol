@@ -1406,7 +1406,7 @@ contract DssSpellTest is DssSpellTestBase {
         address groveSubProxy   = addr.addr("GROVE_SUBPROXY");
         address groveFoundation = wallets.addr("GROVE_FOUNDATION");
 
-        uint256 amount = 6_000_000 * WAD;
+        uint256 amount = 5_000_000 * WAD;
 
         uint256 groveBefore           = usds.balanceOf(groveSubProxy);
         uint256 groveFoundationBefore = usds.balanceOf(groveFoundation);
