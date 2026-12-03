@@ -138,8 +138,7 @@ contract Config {
     function setValues() public {
         // Add spells if there is a need to test prior to their cast() functions
         // being called on-chain. They will be executed in order from index 0.
-        address[] memory prevSpells = new address[](1);
-        prevSpells[0] = address(0xCFFa0aeA62794b883c20F2463ECdB0E20099106B); // 2026-11-26 OOS Spell
+        address[] memory prevSpells = new address[](0);
 
         //
         // Values for spell-specific parameters
