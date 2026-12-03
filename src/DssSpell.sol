@@ -80,32 +80,29 @@ contract DssSpellAction is DssAction {
     uint256 internal constant WAD     = 10 ** 18;
 
     // ---------- Contracts ----------
-    address internal immutable MCD_IAM_AUTO_LINE     = DssExecLib.autoLine();
-    address internal immutable MKR_SKY               = DssExecLib.getChangelogAddress("MKR_SKY");
-    address internal immutable PAU_BEACON            = DssExecLib.getChangelogAddress("PAU_BEACON");
-    address internal immutable TEST_HALO_STARGUARD   = DssExecLib.getChangelogAddress("TEST_HALO_STARGUARD");
-    address internal immutable SPARK_STARGUARD       = DssExecLib.getChangelogAddress("SPARK_STARGUARD");
-    address internal immutable OSERO_STARGUARD       = DssExecLib.getChangelogAddress("OSERO_STARGUARD");
-    address internal immutable PAS_STATE             = DssExecLib.getChangelogAddress("PAS_STATE");
-    address internal immutable SAFE_HARBOR_AGREEMENT = DssExecLib.getChangelogAddress("SAFE_HARBOR_AGREEMENT");
-    address internal immutable USDS                  = DssExecLib.getChangelogAddress("USDS");
-    address internal immutable SUBPROXY_METHODS      = DssExecLib.getChangelogAddress("SUBPROXY_METHODS");
-    address internal immutable GROVE_SUBPROXY        = DssExecLib.getChangelogAddress("GROVE_SUBPROXY");
+    address internal immutable MCD_IAM_AUTO_LINE         = DssExecLib.autoLine();
+    address internal immutable MKR_SKY                   = DssExecLib.getChangelogAddress("MKR_SKY");
+    address internal immutable PAU_BEACON                = DssExecLib.getChangelogAddress("PAU_BEACON");
+    address internal immutable TEST_HALO_STARGUARD       = DssExecLib.getChangelogAddress("TEST_HALO_STARGUARD");
+    address internal immutable SPARK_STARGUARD           = DssExecLib.getChangelogAddress("SPARK_STARGUARD");
+    address internal immutable OSERO_STARGUARD           = DssExecLib.getChangelogAddress("OSERO_STARGUARD");
+    address internal immutable PAS_STATE                 = DssExecLib.getChangelogAddress("PAS_STATE");
+    address internal immutable SAFE_HARBOR_AGREEMENT     = DssExecLib.getChangelogAddress("SAFE_HARBOR_AGREEMENT");
+    address internal immutable USDS                      = DssExecLib.getChangelogAddress("USDS");
+    address internal immutable SUBPROXY_METHODS          = DssExecLib.getChangelogAddress("SUBPROXY_METHODS");
+    address internal immutable GROVE_SUBPROXY            = DssExecLib.getChangelogAddress("GROVE_SUBPROXY");
+    address internal constant  NFAT_PRIME_FACET          = 0x74d139d6e730F29D62F2Acc6A3b59dF2f2d6D9A8;
+    address internal constant  NFAT_HALO_FACET           = 0xFB0b4Ff6507d57a0ac7BD10b53C1F2De827F87C1;
+    address internal constant  SWAP_ASSET_FACET          = 0x68A6f3b1d189d00A226A8C710B45a4bb93A74B79;
+    address internal constant  SPARK_SLL_PAU_RATE_LIMITS = 0x03ab480f320fdb14a2e17eD7aaE230acf7bA7661;
+    address internal constant  SPARK_SLL_PAU_CONTROLLER  = 0x27d6e586b81ec506B620D80Dfd59eB810dC1e988;
+    address internal constant  TEST_HALO_RATE_LIMITS     = 0x372d6D3f411039B2341203EAB3CCC89D799aC0AE;
+    address internal constant  TEST_HALO_CONTROLLER      = 0x37F628D95ceC5aDA038A1cca734573dbcb79d1cB;
 
     // ---------- Wallets ----------
-    address internal constant GROVE_FOUNDATION = 0xE3EC4CC359E68c9dCE15Bf667b1aD37Df54a5a42;
-
-    address internal constant NFAT_PRIME_FACET = 0x74d139d6e730F29D62F2Acc6A3b59dF2f2d6D9A8;
-    address internal constant NFAT_HALO_FACET  = 0xFB0b4Ff6507d57a0ac7BD10b53C1F2De827F87C1;
-    address internal constant SWAP_ASSET_FACET = 0x68A6f3b1d189d00A226A8C710B45a4bb93A74B79;
-
-    address internal constant SPARK_PAS_CBEAM           = 0x492aae70E59551768BAF3c7159d3f951B6ed76Fe;
-    address internal constant SPARK_SLL_PAU_RATE_LIMITS = 0x03ab480f320fdb14a2e17eD7aaE230acf7bA7661;
-    address internal constant SPARK_SLL_PAU_CONTROLLER  = 0x27d6e586b81ec506B620D80Dfd59eB810dC1e988;
-
-    address internal constant TEST_HALO_PAS_CBEAM   = 0x5913E9E1E5833Fd942957b094eBbA55743ccf95E;
-    address internal constant TEST_HALO_RATE_LIMITS = 0x372d6D3f411039B2341203EAB3CCC89D799aC0AE;
-    address internal constant TEST_HALO_CONTROLLER  = 0x37F628D95ceC5aDA038A1cca734573dbcb79d1cB;
+    address internal constant GROVE_FOUNDATION    = 0xE3EC4CC359E68c9dCE15Bf667b1aD37Df54a5a42;
+    address internal constant TEST_HALO_PAS_CBEAM = 0x5913E9E1E5833Fd942957b094eBbA55743ccf95E;
+    address internal constant SPARK_PAS_CBEAM     = 0x492aae70E59551768BAF3c7159d3f951B6ed76Fe;
 
     // ---------- Test Halo Spell ----------
     address internal constant TEST_HALO_SPELL      = 0x55Bfa6B09875F79Be68FFaDd3135ec4C8eB1C4f4;
