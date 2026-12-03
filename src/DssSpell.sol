@@ -52,8 +52,8 @@ interface SubProxyMethodsLike {
 contract DssSpellAction is DssAction {
     // Provides a descriptive tag for bot consumption
     // This should be modified weekly to provide a summary of the actions
-    // Hash: cast keccak -- "$(wget 'TODO' -q -O - 2>/dev/null)"
-    string public constant override description = "2026-12-03 MakerDAO Executive Spell | Hash: TODO";
+    // Hash: cast keccak -- "$(wget 'https://raw.githubusercontent.com/sky-ecosystem/executive-votes/988ba56361c004df71fe01a4a45bc0c00462151d/2026/executive-vote-2026-12-03-update-dciam-beacon-whitelisting-activate-sll-dpau-test-halo-cbeam-dao-resolutions.md' -q -O - 2>/dev/null)"
+    string public constant override description = "2026-12-03 MakerDAO Executive Spell | Hash: 0x7bbc960ac6efbcecce98b74de5a1dce185a86ada1b44e111e6819baafa3df5e7";
 
     // Set office hours according to the summary
     function officeHours() public pure override returns (bool) {
