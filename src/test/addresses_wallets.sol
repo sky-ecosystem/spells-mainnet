@@ -166,6 +166,9 @@ contract Wallets {
         // Skybase Foundation Grant
         addr["SKYBASE_FOUNDATION"]           = 0x58B945c8Ce34BD8cEA3Fc0437626F9F87d58A621;
 
+        // Grove Foundation Multisig
+        addr["GROVE_FOUNDATION"]             = 0xE3EC4CC359E68c9dCE15Bf667b1aD37Df54a5a42;
+
         // Vest Managers
         addr["PULLUP_LABS_VEST_MGR"]         = 0x9B6213D350A4AFbda2361b6572A07C90c22002F1;
 
@@ -230,6 +233,8 @@ contract Wallets {
         addr["PAS_CORE_COUNCIL"]             = 0x148eF923d764CBdc1597CcADBbbC66499C1A1432;
         addr["GROVE_PAS_CBEAM"]              = 0x91dC2F6DbB8Adf76d373A54D408EDd7D736046C4;
         addr["OSERO_PAS_CBEAM"]              = 0x42D1038017E466b413aa44Ae798E30FB80b2E180;
+        addr["SPARK_PAS_CBEAM"]              = 0x492aae70E59551768BAF3c7159d3f951B6ed76Fe;
+        addr["TEST_HALO_PAS_CBEAM"]          = 0x5913E9E1E5833Fd942957b094eBbA55743ccf95E;
 
         // Core Council Multisigs
         addr["CORE_COUNCIL_BUDGET_MULTISIG"]    = 0x210CFcF53d1f9648C1c4dcaEE677f0Cb06914364;

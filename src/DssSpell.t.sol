@@ -17,10 +17,8 @@
 pragma solidity 0.8.16;
 
 import "./DssSpell.t.base.sol";
-
-interface ERC4626FacetLike {
-    function getDepositRateLimitKey(address token, address asset) external pure returns (bytes32);
-}
+import { BeaconConfig } from "./dependencies/diamond-pau/libraries/BeaconConfig.sol";
+import { IEnumerableIntegrations } from "./dependencies/diamond-pau/interfaces/IEnumerableIntegrations.sol";
 
 interface L2Spell {
     function dstDomain() external returns (bytes32);
@@ -42,6 +40,41 @@ interface SpellActionLike {
 interface LineMomLike {
     function ilks(bytes32 ilk) external view returns (uint256);
     function wipe(bytes32 ilk) external returns (uint256);
+}
+
+interface PASBeamStateTestLike is PASBeamStateLike {
+    function initControllerActions(bytes32 key, address controller) external view returns (uint256);
+    function isControllerActionEnabled(bytes32 key, address controller) external view returns (bool);
+}
+
+interface PASConfiguratorTestLike is PASConfiguratorLike {
+    function callControllerAction(address controller, bytes calldata data) external returns (bytes memory);
+}
+
+interface PauControllerTestLike {
+    function accessControls() external view returns (address);
+    function proxy() external view returns (address);
+    function rateLimits() external view returns (address);
+    function updateIntegrations(bytes32[] calldata ids) external;
+    function removeIntegrations(bytes32[] calldata ids) external;
+    function getConfig(bytes32 integrationId) external view returns (BeaconTestLike.IntegrationConfig memory);
+}
+
+interface SwapAssetFacetTestLike {
+    function getInitiateSwapRateLimitKey(
+        address assetOut,
+        address counterpartyProxy,
+        address counterpartyController,
+        address assetIn
+    ) external pure returns (bytes32);
+}
+
+interface RateLimitsTestLike is RateLimitsLike {
+    function setRateLimitData(bytes32 key, uint256 maxAmount, uint256 slope) external;
+}
+
+interface AccessControlTestLike {
+    function grantRole(bytes32 role, address account) external;
 }
 
 contract DssSpellTest is DssSpellTestBase {
@@ -1207,11 +1240,12 @@ contract DssSpellTest is DssSpellTestBase {
         assertEq(Art, 0, "GUSD-A Art is not 0");
     }
 
-    function testDaoResolutions() public skipped { // replace `view` with the `skipped` modifier to skip
+    function testDaoResolutions() public view { // replace `view` with the `skipped` modifier to skip
         // For each resolution, add IPFS hash as item to the resolutions array
         // Initialize the array with the number of resolutions
-        string[1] memory resolutions = [
-            "bafkreickfbtcslmburi6s4q6br6hn3j2cgdykf3ekv5i46r622vo3jzznm"
+        string[2] memory resolutions = [
+            "bafkreidxmwchm5ri7obcsjnvtppr5ghhbi6e5p7nxmxjfdn6kkk7xjivgy",
+            "bafkreianvb4nd5wohxnhfu23fhnrrekgoozcexvkkdac25pazc27o2ugpe"
         ];
 
         string memory comma_separated_resolutions = "";
@@ -1315,21 +1349,21 @@ contract DssSpellTest is DssSpellTestBase {
         PrimeAgentSpell[3] memory primeAgentSpells = [
             PrimeAgentSpell({
                 // Insert Prime Agent StarGuards Chainlog key
-                starGuardKey: "SPARK_STARGUARD",
+                starGuardKey: "TEST_HALO_STARGUARD",
                 // Insert Prime Agent spell address
-                addr: 0x0703EBA65Ff30c245f739087B4c5280e9e4dBD50,
+                addr: 0x55Bfa6B09875F79Be68FFaDd3135ec4C8eB1C4f4,
                 // Insert Prime Agent spell codehash
-                codehash: 0x0a88e3ab7468f13e69d3e49699ccd8463dedc9609ea097e23c19e6106810e6c8,
+                codehash: 0xa0e4500b3667f19ac759f7d9006c6ba21a4d87f6a5a120fb70cddff0f55bc5cb,
                 // Set to true if the Prime Agent spell is executed directly from core spell
                 directExecutionEnabled: false
             }),
             PrimeAgentSpell({
                 // Insert Prime Agent StarGuards Chainlog key
-                starGuardKey: "GROVE_STARGUARD",
+                starGuardKey: "SPARK_STARGUARD",
                 // Insert Prime Agent spell address
-                addr: 0x1a74cC68A37f24367914fAc1915cC604CB3D72AF,
+                addr: 0x369179a14F5911DFD5EA84893D39b3BD66dC6e64,
                 // Insert Prime Agent spell codehash
-                codehash: 0x45f2833db32128803bd3ce7dc8fa9837a38db7791cacd99ac1c90598d0a70bc9,
+                codehash: 0xa79fa12f9c40f212c2e23ae31a045041e22babea4520f92a234c845ee53af6f7,
                 // Set to true if the Prime Agent spell is executed directly from core spell
                 directExecutionEnabled: false
             }),
@@ -1337,9 +1371,9 @@ contract DssSpellTest is DssSpellTestBase {
                 // Insert Prime Agent StarGuards Chainlog key
                 starGuardKey: "OSERO_STARGUARD",
                 // Insert Prime Agent spell address
-                addr: 0xC1989b5c81eA2bC4A6Abda0e73e3E3C48D500d05,
+                addr: 0x23746C0C71a05428a59f4EF05dd45671E1f46d06,
                 // Insert Prime Agent spell codehash
-                codehash: 0xd99ef190c8ebdfbe3ddd67e84a2d63243b0f354e4841928a8bc6869a4055d77b,
+                codehash: 0x343a3665092e8d32e9b73a7bd1b5f497c7547c4adc6f77152f09ae1129cb304b,
                 // Set to true if the Prime Agent spell is executed directly from core spell
                 directExecutionEnabled: false
             })

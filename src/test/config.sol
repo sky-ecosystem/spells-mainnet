@@ -138,8 +138,9 @@ contract Config {
     function setValues() public {
         // Add spells if there is a need to test prior to their cast() functions
         // being called on-chain. They will be executed in order from index 0.
-        address[] memory prevSpells = new address[](0);
-        // prevSpells[0] = address(0);
+        address[] memory prevSpells = new address[](1);
+
+        prevSpells[0] = 0x0EC60CeA8aEf962C25a57ee5E3eF38100212Bf68;
 
         //
         // Values for spell-specific parameters
@@ -202,7 +203,7 @@ contract Config {
         afterSpell.SP_dsr_max   = 30_00;                                      // In basis points
         afterSpell.SP_dsr_step  = 4_00;                                       // In basis points
         afterSpell.sky_mkr_rate = 24_000;                                     // In whole SKY/MKR units
-        afterSpell.mkr_sky_fee  = 5_00;                                       // In basis points
+        afterSpell.mkr_sky_fee  = 6_00;                                       // In basis points
 
         afterSpell.stusds_rate_setter_tau      = 57_600;        // Cooldown period between rate changes in seconds
         afterSpell.stusds_rate_setter_maxLine  = 1_000_000_000; // USDS units
@@ -326,8 +327,8 @@ contract Config {
             clip_buf:     110_00,
             clip_tail:    7_200,
             clip_cusp:    45_00,
-            clip_chip:    10,
-            clip_tip:     250,
+            clip_chip:    0,
+            clip_tip:     0,
             clipper_mom:  1,
             cm_tolerance: 5000,
             calc_tau:     0,
@@ -355,8 +356,8 @@ contract Config {
             clip_buf:     110_00,
             clip_tail:    4_800,
             clip_cusp:    45_00,
-            clip_chip:    10,
-            clip_tip:     250,
+            clip_chip:    0,
+            clip_tip:     0,
             clipper_mom:  1,
             cm_tolerance: 5000,
             calc_tau:     0,
@@ -384,8 +385,8 @@ contract Config {
             clip_buf:     110_00,
             clip_tail:    7_200,
             clip_cusp:    45_00,
-            clip_chip:    10,
-            clip_tip:     250,
+            clip_chip:    0,
+            clip_tip:     0,
             clipper_mom:  1,
             cm_tolerance: 5000,
             calc_tau:     0,
@@ -1095,8 +1096,8 @@ contract Config {
         });
         afterSpell.collaterals["ALLOCATOR-PRYSM-A"] = CollateralValues({
             um:           UpdateMethod.AUTOLINE,
-            aL_line:      100_000_000,
-            aL_gap:       15_000_000,
+            aL_line:      500_000_000,
+            aL_gap:       150_000_000,
             aL_ttl:       86_400,
             line:         0,
             dust:         0,
