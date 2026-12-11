@@ -17,8 +17,6 @@
 pragma solidity 0.8.16;
 
 import "./DssSpell.t.base.sol";
-import { BeaconConfig } from "./dependencies/diamond-pau/libraries/BeaconConfig.sol";
-import { IEnumerableIntegrations } from "./dependencies/diamond-pau/interfaces/IEnumerableIntegrations.sol";
 
 interface L2Spell {
     function dstDomain() external returns (bytes32);
@@ -40,41 +38,6 @@ interface SpellActionLike {
 interface LineMomLike {
     function ilks(bytes32 ilk) external view returns (uint256);
     function wipe(bytes32 ilk) external returns (uint256);
-}
-
-interface PASBeamStateTestLike is PASBeamStateLike {
-    function initControllerActions(bytes32 key, address controller) external view returns (uint256);
-    function isControllerActionEnabled(bytes32 key, address controller) external view returns (bool);
-}
-
-interface PASConfiguratorTestLike is PASConfiguratorLike {
-    function callControllerAction(address controller, bytes calldata data) external returns (bytes memory);
-}
-
-interface PauControllerTestLike {
-    function accessControls() external view returns (address);
-    function proxy() external view returns (address);
-    function rateLimits() external view returns (address);
-    function updateIntegrations(bytes32[] calldata ids) external;
-    function removeIntegrations(bytes32[] calldata ids) external;
-    function getConfig(bytes32 integrationId) external view returns (BeaconTestLike.IntegrationConfig memory);
-}
-
-interface SwapAssetFacetTestLike {
-    function getInitiateSwapRateLimitKey(
-        address assetOut,
-        address counterpartyProxy,
-        address counterpartyController,
-        address assetIn
-    ) external pure returns (bytes32);
-}
-
-interface RateLimitsTestLike is RateLimitsLike {
-    function setRateLimitData(bytes32 key, uint256 maxAmount, uint256 slope) external;
-}
-
-interface AccessControlTestLike {
-    function grantRole(bytes32 role, address account) external;
 }
 
 contract DssSpellTest is DssSpellTestBase {
@@ -1240,7 +1203,7 @@ contract DssSpellTest is DssSpellTestBase {
         assertEq(Art, 0, "GUSD-A Art is not 0");
     }
 
-    function testDaoResolutions() public view { // replace `view` with the `skipped` modifier to skip
+    function testDaoResolutions() public skipped { // replace `view` with the `skipped` modifier to skip
         // For each resolution, add IPFS hash as item to the resolutions array
         // Initialize the array with the number of resolutions
         string[2] memory resolutions = [
