@@ -1410,9 +1410,9 @@ contract DssSpellTest is DssSpellTestBase {
         StakingRewardsLike farm = StakingRewardsLike(addr.addr("REWARDS_LSSKY_USDS"));
         address farmOwner = addr.addr("REWARDS_OWNER_LSSKY_USDS");
 
-        assertEq(split.hop(),            2_119, "TestError/split-hop-before");
-        assertEq(farm.rewardsDuration(), 2_119, "TestError/rewards-duration-before");
-        assertEq(farm.owner(), farmOwner, "TestError/farm-owner");
+        assertEq(split.hop(),            2_119,     "TestError/split-hop-before");
+        assertEq(farm.rewardsDuration(), 2_119,     "TestError/rewards-duration-before");
+        assertEq(farm.owner(),           farmOwner, "TestError/farm-owner");
 
         _vote(address(spell));
         vm.expectCall(farmOwner, abi.encodeWithSignature("setRewardsDuration(uint256)", 1_944));
