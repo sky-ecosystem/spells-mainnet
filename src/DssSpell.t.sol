@@ -785,7 +785,6 @@ contract DssSpellTest is DssSpellTestBase {
 
     function testPayments() public { // add the `skipped` modifier to skip
         // Note: set to true when there are additional DAI/USDS operations (e.g. surplus buffer sweeps, SubDAO draw-downs) besides direct transfers
-        // Note: set to true because MCD_BLOW2 redeems the returned Genesis USDS in the same cast that mints USDS for the payees.
         bool ignoreTotalSupplyDaiUsds = true;
         bool ignoreTotalSupplyMkrSky = true;
 
@@ -1258,6 +1257,14 @@ contract DssSpellTest is DssSpellTestBase {
         uint256 totalDtab = 0;
         uint256 totalPayments = 0;
 
+        // Drip the core vaults before scheduling so both casts start with the same core fees.
+        {
+            bytes32[5] memory ilks = [bytes32("ETH-A"), "ETH-B", "ETH-C", "WSTETH-A", "WSTETH-B"];
+            for (uint256 i = 0; i < ilks.length; i++) {
+                jug.drip(ilks[i]);
+            }
+        }
+
         _vote(address(spell));
         spell.schedule();
         vm.warp(spell.nextCastTime());
@@ -1278,7 +1285,7 @@ contract DssSpellTest is DssSpellTestBase {
         }
         assertEq(totalPayments, expectedTotalAmount, "MSC/invalid-total-amount");
 
-        uint256 expectedInflow = totalDtab + (
+        uint256 expectedDaiVow = vat.dai(address(vow)) + totalDtab + (
             usds.balanceOf(addr.addr("CCEA1_SUBPROXY"))
             + usds.balanceOf(addr.addr("AMATSU_SUBPROXY"))
             + usds.balanceOf(addr.addr("OZONE_SUBPROXY"))
@@ -1286,14 +1293,6 @@ contract DssSpellTest is DssSpellTestBase {
             + usds.balanceOf(addr.addr("MCD_BLOW2"))
             + dai.balanceOf(addr.addr("MCD_BLOW2"))
         ) * RAY;
-        uint256 expectedDaiVowWithoutCoreFees = vat.dai(address(vow)) + expectedInflow;
-
-        // Include the core vault fees credited to the Vow during this cast.
-        bytes32[5] memory ilks = [bytes32("ETH-A"), "ETH-B", "ETH-C", "WSTETH-A", "WSTETH-B"];
-        for (uint256 i = 0; i < ilks.length; i++) {
-            jug.drip(ilks[i]);
-        }
-        uint256 expectedDaiVow = vat.dai(address(vow)) + expectedInflow;
 
         spell.cast();
         assertTrue(spell.done(), "TestError/spell-not-done");
@@ -1307,7 +1306,7 @@ contract DssSpellTest is DssSpellTestBase {
         assertTrue(spell.done(), "TestError/spell-not-done");
 
         // Test without prior MCD_JUG.drip()
-        _testExpectedMscValues(payments, expectedValues, expectedDaiVowWithoutCoreFees);
+        _testExpectedMscValues(payments, expectedValues, expectedDaiVow);
     }
 
     struct PrimeAgentSpell {

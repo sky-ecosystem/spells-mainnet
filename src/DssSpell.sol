@@ -16,7 +16,7 @@
 
 pragma solidity 0.8.16;
 
-import { DssExec} from "dss-exec-lib/DssExec.sol";
+import { DssExec } from "dss-exec-lib/DssExec.sol";
 import { DssAction, DssExecLib } from "dss-exec-lib/DssAction.sol";
 import { GemAbstract } from "dss-interfaces/ERC/GemAbstract.sol";
 import { JugAbstract } from "dss-interfaces/dss/JugAbstract.sol";
