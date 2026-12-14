@@ -308,7 +308,11 @@ contract DssSpellAction is DssAction {
         VatAbstract(MCD_VAT).grab(ilk, vault, address(0), MCD_VOW, 0, int256(dart));
     }
 
-    /// @notice Executes the approved calls on the SafeHarbor Agreement.
+    /// @notice Wraps the operations required to update the Safe Harbor agreement.
+    /// @dev This function executes pre-encoded function calls on the Safe Harbor agreement contract.
+    ///      The calldatas array contains ABI-encoded function calls (selector + parameters) that
+    ///      will be executed sequentially on the Safe Harbor agreement contract.
+    /// @param calldatas Array of ABI-encoded function calls to execute on the Safe Harbor agreement contract
     function _updateSafeHarbor(bytes[] memory calldatas) internal {
         for (uint256 i = 0; i < calldatas.length; i++) {
             (bool success,) = SAFE_HARBOR_AGREEMENT.call(calldatas[i]);
