@@ -188,6 +188,7 @@ contract DssSpellAction is DssAction {
 
         // ---------- Transfer Non-Allocating Agent Genesis Capital to the Surplus Buffer ----------
         // Forum: https://forum.skyeco.com/t/atlas-edit-weekly-cycle-proposal-week-of-2026-12-14/28602
+        // Poll: TODO
 
         // Execute SUBPROXY_METHODS in CCEA1_SUBPROXY to transfer entire USDS balance to MCD_BLOW2
         SubProxyLike(CCEA1_SUBPROXY).exec(
@@ -226,6 +227,7 @@ contract DssSpellAction is DssAction {
 
         // ---------- stUSDS BEAM Parameter Updates ----------
         // Forum: https://forum.skyeco.com/t/stusds-beam-rate-setter-configuration/27161/101
+        // Poll: TODO
 
         // Reduce STUSDS_RATE_SETTER tau by 43,200 seconds, from 57,600 seconds (16 hours) to 14,400 seconds (4 hours)
         DssExecLib.setValue(STUSDS_RATE_SETTER, "tau", 4 hours);
@@ -263,7 +265,7 @@ contract DssSpellAction is DssAction {
         // Poll: https://vote.sky.money/polling/QmdVBgE4
         // Poll: https://snapshot.org/#/s:sparkfi.eth/proposal/0xf3ab62d405c6dd910e89f6b30d8c863ca2a3974d0c6b44326a4e1992a47a34f7
 
-        // "Whitelist Spark spell with address 0x105D08cd93F31eCeC6F60B22D37EF9b56125307f and codehash 0xb3645c8042b4c4e6545ea26b43e23f3c05e288cc25f33b71d18268d076c8c4cd in SPARK_STARGUARD, direct execution: No"
+        // Whitelist Spark spell with address 0x105D08cd93F31eCeC6F60B22D37EF9b56125307f and codehash 0xb3645c8042b4c4e6545ea26b43e23f3c05e288cc25f33b71d18268d076c8c4cd in SPARK_STARGUARD, direct execution: No
         DssExecLib.plotStarSpell(SPARK_STARGUARD, SPARK_SPELL, SPARK_SPELL_HASH);
 
         // ---------- Grove Proxy Spell ----------
