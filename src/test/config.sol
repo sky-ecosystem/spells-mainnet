@@ -203,15 +203,15 @@ contract Config {
         afterSpell.sky_mkr_rate = 24_000;                                     // In whole SKY/MKR units
         afterSpell.mkr_sky_fee  = 6_00;                                       // In basis points
 
-        afterSpell.stusds_rate_setter_tau      = 57_600;        // Cooldown period between rate changes in seconds
+        afterSpell.stusds_rate_setter_tau      = 14_400;        // Cooldown period between rate changes in seconds
         afterSpell.stusds_rate_setter_maxLine  = 1_000_000_000; // USDS units
         afterSpell.stusds_rate_setter_maxCap   = 1_000_000_000; // USDS units
         afterSpell.stusds_rate_setter_minStr   = 2_00;          // Minimum allowed rate in bps
         afterSpell.stusds_rate_setter_maxStr   = 50_00;         // Maximum allowed rate in bps
-        afterSpell.stusds_rate_setter_strStep  = 5_00;          // Maximum allowed rate change per update (bps)
+        afterSpell.stusds_rate_setter_strStep  = 25_00;         // Maximum allowed rate change per update (bps)
         afterSpell.stusds_rate_setter_minDuty  = 2_10;          // Minimum allowed rate in bps
         afterSpell.stusds_rate_setter_maxDuty  = 50_00;         // Maximum allowed rate in bps
-        afterSpell.stusds_rate_setter_dutyStep = 5_00;          // Maximum allowed rate change per update (bps)
+        afterSpell.stusds_rate_setter_dutyStep = 25_00;         // Maximum allowed rate change per update (bps)
 
         address[] memory buds = new address[](2);
         buds[0] = 0xBB865F94B8A92E57f79fCc89Dfd4dcf0D3fDEA16;

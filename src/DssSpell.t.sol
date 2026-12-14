@@ -616,16 +616,16 @@ contract DssSpellTest is DssSpellTestBase {
         );
     }
 
-    function testVestSky() public skipped { // add the `skipped` modifier to skip
+    function testVestSky() public { // add the `skipped` modifier to skip
         // Provide human-readable names for timestamps
-        uint256 JAN_10_2027_14_01_47_UTC = 1799589707;
+        uint256 FEB_21_2027_14_11_47_UTC = 1803219107;
 
         uint256 spellCastTime = _getSpellCastTime();
 
         // Build expected new stream
         NewVestStream[] memory newStreams = new NewVestStream[](1);
         newStreams[0] = NewVestStream({
-            id:  19,
+            id:  20,
             usr: addr.addr("REWARDS_DIST_LSSKY_SKY"),
             bgn: spellCastTime,
             clf: spellCastTime,
@@ -633,15 +633,15 @@ contract DssSpellTest is DssSpellTestBase {
             tau: 90 days,
             mgr: address(0),
             res: 1,
-            tot: 104_897_852 * WAD,
+            tot: 146_313_119 * WAD,
             rxd: 0 // Amount already claimed
         });
 
         // For each yanked stream, provide Stream object and initialize the array with the current number of yanked streams
         YankedVestStream[] memory yankedStreams = new YankedVestStream[](1);
         yankedStreams[0] = YankedVestStream({
-            id:  18,
-            fin: JAN_10_2027_14_01_47_UTC,
+            id:  19,
+            fin: FEB_21_2027_14_11_47_UTC,
             end: spellCastTime
         });
 
@@ -735,9 +735,9 @@ contract DssSpellTest is DssSpellTestBase {
         );
     }
 
-    function testVestedRewardsDist() public skipped { // add the `skipped` modifier to skip
-        uint256 expectedVestIdBefore = 18;
-        uint256 expectedVestIdAfter = 19;
+    function testVestedRewardsDist() public { // add the `skipped` modifier to skip
+        uint256 expectedVestIdBefore = 19;
+        uint256 expectedVestIdAfter = 20;
 
         address rewardsDist = addr.addr("REWARDS_DIST_LSSKY_SKY");
         address stakingRewards = addr.addr("REWARDS_LSSKY_SKY");
@@ -783,9 +783,10 @@ contract DssSpellTest is DssSpellTestBase {
         int256 sky;
     }
 
-    function testPayments() public skipped { // add the `skipped` modifier to skip
+    function testPayments() public { // add the `skipped` modifier to skip
         // Note: set to true when there are additional DAI/USDS operations (e.g. surplus buffer sweeps, SubDAO draw-downs) besides direct transfers
-        bool ignoreTotalSupplyDaiUsds = false;
+        // Note: set to true because MCD_BLOW2 redeems the returned Genesis USDS in the same cast that mints USDS for the payees.
+        bool ignoreTotalSupplyDaiUsds = true;
         bool ignoreTotalSupplyMkrSky = true;
 
         // For each payment, create a Payee object with:
@@ -793,22 +794,20 @@ contract DssSpellTest is DssSpellTestBase {
         //    the destination address,
         //    the amount to be paid
         // Initialize the array with the number of payees
-        Payee[8] memory payees = [
-            Payee(address(usds), addr.addr("SPARK_SUBPROXY"),                 4_188_099 ether), // Note: ether is only a keyword helper
-            Payee(address(usds), addr.addr("GROVE_SUBPROXY"),                 2_170_826 ether), // Note: ether is only a keyword helper
-            Payee(address(usds), addr.addr("KEEL_SUBPROXY"),                     34_034 ether), // Note: ether is only a keyword helper
-            Payee(address(usds), addr.addr("OBEX_SUBPROXY"),                    205_907 ether), // Note: ether is only a keyword helper
-            Payee(address(usds), addr.addr("SKYBASE_SUBPROXY"),                 145_439 ether), // Note: ether is only a keyword helper
-            Payee(address(usds), addr.addr("OSERO_SUBPROXY"),                    42_396 ether), // Note: ether is only a keyword helper
-            Payee(address(usds), wallets.addr("DEMAND_SIDE_BUFFER_MULTISIG"),  1_000_000 ether), // Note: ether is only a keyword helper
-            Payee(address(usds), wallets.addr("CORE_COUNCIL_BUDGET_MULTISIG"), 3_720_082 ether)  // Note: ether is only a keyword helper
+        Payee[6] memory payees = [
+            Payee(address(usds), addr.addr("SPARK_SUBPROXY"),                  2_042_585 ether), // Note: ether is only a keyword helper
+            Payee(address(usds), addr.addr("GROVE_SUBPROXY"),                  2_024_753 ether), // Note: ether is only a keyword helper
+            Payee(address(usds), addr.addr("OBEX_SUBPROXY"),                     423_662 ether), // Note: ether is only a keyword helper
+            Payee(address(usds), addr.addr("SKYBASE_SUBPROXY"),                  127_474 ether), // Note: ether is only a keyword helper
+            Payee(address(usds), addr.addr("OSERO_SUBPROXY"),                     35_295 ether), // Note: ether is only a keyword helper
+            Payee(address(usds), wallets.addr("CORE_COUNCIL_BUDGET_MULTISIG"), 4_055_326 ether)  // Note: ether is only a keyword helper
         ];
 
         // Fill the total values from exec sheet
         PaymentAmounts memory expectedTotalPayments = PaymentAmounts({
             dai:           0  ether, // Note: ether is only a keyword helper
             mkr:           0  ether, // Note: ether is only a keyword helper
-            usds: 11_506_783  ether, // Note: ether is only a keyword helper
+            usds:  8_709_095  ether, // Note: ether is only a keyword helper
             sky:           0  ether  // Note: ether is only a keyword helper
         });
 
@@ -1247,13 +1246,13 @@ contract DssSpellTest is DssSpellTestBase {
         assertEq(daiVow, expectedDaiVow, "MSC/invalid-dai-value");
     }
 
-    function testMonthlySettlementCycleInflows() public skipped { // add the `skipped` modifier to skip
+    function testMonthlySettlementCycleInflows() public { // add the `skipped` modifier to skip
         AllocatorPayment[] memory payments = new AllocatorPayment[](4);
-        payments[0] = AllocatorPayment(addr.addr("ALLOCATOR_SPARK_A_VAULT"), 14_048_690 * WAD);
-        payments[1] = AllocatorPayment(addr.addr("ALLOCATOR_BLOOM_A_VAULT"),  8_866_792 * WAD);
-        payments[2] = AllocatorPayment(addr.addr("ALLOCATOR_OBEX_A_VAULT"),   1_463_217 * WAD);
-        payments[3] = AllocatorPayment(addr.addr("ALLOCATOR_PRYSM_A_VAULT"),     15_812 * WAD);
-        uint256 expectedTotalAmount = 24_394_511 * WAD;
+        payments[0] = AllocatorPayment(addr.addr("ALLOCATOR_SPARK_A_VAULT"), 11_301_039 * WAD);
+        payments[1] = AllocatorPayment(addr.addr("ALLOCATOR_BLOOM_A_VAULT"),  6_611_941 * WAD);
+        payments[2] = AllocatorPayment(addr.addr("ALLOCATOR_OBEX_A_VAULT"),   1_446_925 * WAD);
+        payments[3] = AllocatorPayment(addr.addr("ALLOCATOR_PRYSM_A_VAULT"),     50_689 * WAD);
+        uint256 expectedTotalAmount = 19_410_594 * WAD;
 
         MscIlkValues[] memory expectedValues = new MscIlkValues[](payments.length);
         uint256 totalDtab = 0;
@@ -1279,12 +1278,22 @@ contract DssSpellTest is DssSpellTestBase {
         }
         assertEq(totalPayments, expectedTotalAmount, "MSC/invalid-total-amount");
 
+        uint256 expectedInflow = totalDtab + (
+            usds.balanceOf(addr.addr("CCEA1_SUBPROXY"))
+            + usds.balanceOf(addr.addr("AMATSU_SUBPROXY"))
+            + usds.balanceOf(addr.addr("OZONE_SUBPROXY"))
+            + usds.balanceOf(addr.addr("KEEL_SUBPROXY"))
+            + usds.balanceOf(addr.addr("MCD_BLOW2"))
+            + dai.balanceOf(addr.addr("MCD_BLOW2"))
+        ) * RAY;
+        uint256 expectedDaiVowWithoutCoreFees = vat.dai(address(vow)) + expectedInflow;
+
         // Include the core vault fees credited to the Vow during this cast.
         bytes32[5] memory ilks = [bytes32("ETH-A"), "ETH-B", "ETH-C", "WSTETH-A", "WSTETH-B"];
         for (uint256 i = 0; i < ilks.length; i++) {
             jug.drip(ilks[i]);
         }
-        uint256 expectedDaiVow = vat.dai(address(vow)) + totalDtab;
+        uint256 expectedDaiVow = vat.dai(address(vow)) + expectedInflow;
 
         spell.cast();
         assertTrue(spell.done(), "TestError/spell-not-done");
@@ -1298,7 +1307,7 @@ contract DssSpellTest is DssSpellTestBase {
         assertTrue(spell.done(), "TestError/spell-not-done");
 
         // Test without prior MCD_JUG.drip()
-        _testExpectedMscValues(payments, expectedValues, expectedDaiVow);
+        _testExpectedMscValues(payments, expectedValues, expectedDaiVowWithoutCoreFees);
     }
 
     struct PrimeAgentSpell {
@@ -1308,35 +1317,25 @@ contract DssSpellTest is DssSpellTestBase {
         bool directExecutionEnabled;
     }
 
-    function testPrimeAgentSpellExecutions() public skipped { // add the `skipped` modifier to skip
-        PrimeAgentSpell[3] memory primeAgentSpells = [
-            PrimeAgentSpell({
-                // Insert Prime Agent StarGuards Chainlog key
-                starGuardKey: "TEST_HALO_STARGUARD",
-                // Insert Prime Agent spell address
-                addr: 0x55Bfa6B09875F79Be68FFaDd3135ec4C8eB1C4f4,
-                // Insert Prime Agent spell codehash
-                codehash: 0xa0e4500b3667f19ac759f7d9006c6ba21a4d87f6a5a120fb70cddff0f55bc5cb,
-                // Set to true if the Prime Agent spell is executed directly from core spell
-                directExecutionEnabled: false
-            }),
+    function testPrimeAgentSpellExecutions() public { // add the `skipped` modifier to skip
+        PrimeAgentSpell[2] memory primeAgentSpells = [
             PrimeAgentSpell({
                 // Insert Prime Agent StarGuards Chainlog key
                 starGuardKey: "SPARK_STARGUARD",
                 // Insert Prime Agent spell address
-                addr: 0x369179a14F5911DFD5EA84893D39b3BD66dC6e64,
+                addr: 0x105D08cd93F31eCeC6F60B22D37EF9b56125307f,
                 // Insert Prime Agent spell codehash
-                codehash: 0xa79fa12f9c40f212c2e23ae31a045041e22babea4520f92a234c845ee53af6f7,
+                codehash: 0xb3645c8042b4c4e6545ea26b43e23f3c05e288cc25f33b71d18268d076c8c4cd,
                 // Set to true if the Prime Agent spell is executed directly from core spell
                 directExecutionEnabled: false
             }),
             PrimeAgentSpell({
                 // Insert Prime Agent StarGuards Chainlog key
-                starGuardKey: "OSERO_STARGUARD",
+                starGuardKey: "GROVE_STARGUARD",
                 // Insert Prime Agent spell address
-                addr: 0x23746C0C71a05428a59f4EF05dd45671E1f46d06,
+                addr: 0x8Ed8e56E73B456728FAD04D8DeC67cB83A1C0102,
                 // Insert Prime Agent spell codehash
-                codehash: 0x343a3665092e8d32e9b73a7bd1b5f497c7547c4adc6f77152f09ae1129cb304b,
+                codehash: 0xdeebd27cb11c74101b8ec441ba1f6aeaa7205171f582a6e489f2195953e7cd91,
                 // Set to true if the Prime Agent spell is executed directly from core spell
                 directExecutionEnabled: false
             })
@@ -1374,4 +1373,98 @@ contract DssSpellTest is DssSpellTestBase {
     }
 
     // SPELL-SPECIFIC TESTS GO BELOW
+
+    function testDssExecLibUsdsJoinDelegation() public {
+        address usdsJoin = addr.addr("USDS_JOIN");
+        address execLib = 0x99933a7b2982Ea2ad3d7e9027Cd034197aA562C2;
+        assertEq(vat.can(pauseProxy, usdsJoin), 0, "TestError/usds-join-already-delegated");
+
+        _vote(address(spell));
+        vm.expectCall(execLib, abi.encodeWithSignature("delegateVat(address)", usdsJoin));
+        _scheduleWaitAndCast(address(spell));
+
+        assertEq(vat.can(pauseProxy, usdsJoin), 1, "TestError/usds-join-delegation");
+    }
+
+    function testBurnSky() public {
+        uint256 skyTotalSupplyBefore     = sky.totalSupply();
+        uint256 skyTreasuryBalanceBefore = sky.balanceOf(address(pauseProxy));
+
+        // Note: `updateFarmVest` distributes the accrued amount of the previous LSSKY->SKY vest
+        // out of the treasury (the vest czar) before yanking it.
+        VestedRewardsDistributionLike dist = VestedRewardsDistributionLike(addr.addr("REWARDS_DIST_LSSKY_SKY"));
+        VestAbstract vestSky      = VestAbstract(dist.dssVest());
+        uint256 prevVestId        = dist.vestId();
+        uint256 prevVestRxdBefore = vestSky.rxd(prevVestId);
+
+        _vote(address(spell));
+        _scheduleWaitAndCast(address(spell));
+        assertTrue(spell.done(), "TestError/spell-not-done");
+
+        uint256 distributed = vestSky.rxd(prevVestId) - prevVestRxdBefore;
+
+        assertEq(
+            sky.totalSupply(),
+            skyTotalSupplyBefore - 134_890_680 ether,
+            "TestError/invalid-total-supply"
+        );
+        assertEq(
+            sky.balanceOf(address(pauseProxy)),
+            skyTreasuryBalanceBefore - 134_890_680 ether - distributed,
+            "TestError/invalid-treasury-balance"
+        );
+    }
+
+    function testSplitHopAndFarmRewardsDuration() public {
+        StakingRewardsLike farm = StakingRewardsLike(addr.addr("REWARDS_LSSKY_USDS"));
+        address farmOwner = addr.addr("REWARDS_OWNER_LSSKY_USDS");
+
+        assertEq(split.hop(),            2_119, "TestError/split-hop-before");
+        assertEq(farm.rewardsDuration(), 2_119, "TestError/rewards-duration-before");
+        assertEq(farm.owner(), farmOwner, "TestError/farm-owner");
+
+        _vote(address(spell));
+        vm.expectCall(farmOwner, abi.encodeWithSignature("setRewardsDuration(uint256)", 1_944));
+        _scheduleWaitAndCast(address(spell));
+        assertTrue(spell.done(), "TestError/spell-not-done");
+
+        assertEq(split.hop(),            1_944, "TestError/split-hop-after");
+        assertEq(farm.rewardsDuration(), 1_944, "TestError/rewards-duration-after");
+    }
+
+    function testTransferUSDSFromAgentSubProxies() public {
+        address ccea1SubProxy  = addr.addr("CCEA1_SUBPROXY");
+        address amatsuSubProxy = addr.addr("AMATSU_SUBPROXY");
+        address ozoneSubProxy  = addr.addr("OZONE_SUBPROXY");
+        address keelSubProxy   = addr.addr("KEEL_SUBPROXY");
+        address blow           = addr.addr("MCD_BLOW2");
+
+        uint256 ccea1Before  = usds.balanceOf(ccea1SubProxy);
+        uint256 amatsuBefore = usds.balanceOf(amatsuSubProxy);
+        uint256 ozoneBefore  = usds.balanceOf(ozoneSubProxy);
+        uint256 keelBefore   = usds.balanceOf(keelSubProxy);
+        uint256 blowBefore   = usds.balanceOf(blow);
+
+        // Check that each source has USDS to return on this fork.
+        assertGt(ccea1Before,  0, "TestError/empty-ccea1-usds-balance");
+        assertGt(amatsuBefore, 0, "TestError/empty-amatsu-usds-balance");
+        assertGt(ozoneBefore,  0, "TestError/empty-ozone-usds-balance");
+        assertGt(keelBefore,   0, "TestError/empty-keel-usds-balance");
+
+        uint256 usdsToJoin = ccea1Before + amatsuBefore + ozoneBefore + keelBefore + blowBefore;
+
+        // Execute spell
+        _vote(address(spell));
+        vm.expectCall(blow, abi.encodeWithSignature("blow()"));
+        vm.expectCall(address(usdsJoin), abi.encodeCall(usdsJoin.join, (address(vow), usdsToJoin)));
+        _scheduleWaitAndCast(address(spell));
+        assertTrue(spell.done(), "TestError/spell-not-done");
+
+        // Check balances after the sweep.
+        assertEq(usds.balanceOf(ccea1SubProxy),  0, "TestError/ccea1-usds-balance");
+        assertEq(usds.balanceOf(amatsuSubProxy), 0, "TestError/amatsu-usds-balance");
+        assertEq(usds.balanceOf(ozoneSubProxy),  0, "TestError/ozone-usds-balance");
+        assertEq(usds.balanceOf(keelSubProxy),   0, "TestError/keel-usds-balance");
+        assertEq(usds.balanceOf(blow),           0, "TestError/blow-usds-balance");
+    }
 }
