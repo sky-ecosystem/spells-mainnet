@@ -1257,14 +1257,6 @@ contract DssSpellTest is DssSpellTestBase {
         uint256 totalDtab = 0;
         uint256 totalPayments = 0;
 
-        // Drip the core vaults before scheduling so both casts start with the same core fees.
-        {
-            bytes32[5] memory ilks = [bytes32("ETH-A"), "ETH-B", "ETH-C", "WSTETH-A", "WSTETH-B"];
-            for (uint256 i = 0; i < ilks.length; i++) {
-                jug.drip(ilks[i]);
-            }
-        }
-
         _vote(address(spell));
         spell.schedule();
         vm.warp(spell.nextCastTime());
