@@ -188,7 +188,7 @@ contract DssSpellAction is DssAction {
 
         // ---------- Transfer Non-Allocating Agent Genesis Capital to the Surplus Buffer ----------
         // Forum: https://forum.skyeco.com/t/atlas-edit-weekly-cycle-proposal-week-of-2026-12-14/28602
-        // Poll: TODO
+        // Poll: https://vote.sky.money/polling/QmXWrfz5
 
         // Execute SUBPROXY_METHODS in CCEA1_SUBPROXY to transfer entire USDS balance to MCD_BLOW2
         SubProxyLike(CCEA1_SUBPROXY).exec(
@@ -227,7 +227,7 @@ contract DssSpellAction is DssAction {
 
         // ---------- stUSDS BEAM Parameter Updates ----------
         // Forum: https://forum.skyeco.com/t/stusds-beam-rate-setter-configuration/27161/101
-        // Poll: TODO
+        // Poll: https://vote.sky.money/polling/QmcDY2uP
 
         // Reduce STUSDS_RATE_SETTER tau by 43,200 seconds, from 57,600 seconds (16 hours) to 14,400 seconds (4 hours)
         DssExecLib.setValue(STUSDS_RATE_SETTER, "tau", 4 hours);
