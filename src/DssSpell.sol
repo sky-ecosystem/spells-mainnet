@@ -233,7 +233,7 @@ contract DssSpellAction is DssAction {
         // Increase STUSDS_RATE_SETTER stepStrBps by 2,000 basis points, from 500 bps to 2,500 bps
         DssExecLib.setValue(STUSDS_RATE_SETTER, "STR", "step", 2_500);
 
-        // Increase STUSDS_RATE_SETTER by 2,000 basis points, from 500 bps to 2,500 bps
+        // Increase STUSDS_RATE_SETTER stepDutyBps by 2,000 basis points, from 500 bps to 2,500 bps
         DssExecLib.setValue(STUSDS_RATE_SETTER, "LSEV2-SKY-A", "step", 2_500);
 
         // All other stUSDS-BEAM parameters (minStrBps, minDutyBps, maxStrBps, maxDutyBps, maxCap and maxLine) remain unchanged.
