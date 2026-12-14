@@ -785,7 +785,7 @@ contract DssSpellTest is DssSpellTestBase {
 
     function testPayments() public { // add the `skipped` modifier to skip
         // Note: set to true when there are additional DAI/USDS operations (e.g. surplus buffer sweeps, SubDAO draw-downs) besides direct transfers
-        bool ignoreTotalSupplyDaiUsds = true;
+        bool ignoreTotalSupplyDaiUsds = false;
         bool ignoreTotalSupplyMkrSky = true;
 
         // For each payment, create a Payee object with:
@@ -824,6 +824,14 @@ contract DssSpellTest is DssSpellTestBase {
 
         // Calculate and save previous balances
         uint256 previousSurplusBalance = vat.sin(address(vow));
+        int256 expectedBurn = int256(
+            usds.balanceOf(addr.addr("CCEA1_SUBPROXY"))
+            + usds.balanceOf(addr.addr("AMATSU_SUBPROXY"))
+            + usds.balanceOf(addr.addr("OZONE_SUBPROXY"))
+            + usds.balanceOf(addr.addr("KEEL_SUBPROXY"))
+            + usds.balanceOf(addr.addr("MCD_BLOW2"))
+            + dai.balanceOf(addr.addr("MCD_BLOW2"))
+        );
         TreasuryAmounts memory previousTreasuryBalances = TreasuryAmounts({
             mkr: int256(mkr.balanceOf(pauseProxy)),
             sky: int256(sky.balanceOf(pauseProxy))
@@ -894,7 +902,7 @@ contract DssSpellTest is DssSpellTestBase {
             // Assume USDS or Dai payments are made from the surplus buffer, meaning new ERC-20 tokens are emitted
             assertEq(
                 totalSupplyDiff.dai + totalSupplyDiff.usds,
-                calculatedTotalPayments.dai + calculatedTotalPayments.usds,
+                calculatedTotalPayments.dai + calculatedTotalPayments.usds - expectedBurn,
                 "TestPayments/invalid-dai-usds-total"
             );
             // Check that dai/usds transfers modify surplus buffer
