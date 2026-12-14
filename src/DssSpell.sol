@@ -134,35 +134,35 @@ contract DssSpellAction is DssAction {
         _takeAllocatorPayment(ALLOCATOR_SPARK_A_VAULT, 11_301_039 * WAD);
 
         // Send 2,042,585 USDS from the surplus buffer to the SPARK_SUBPROXY
-        _transferUsds(SPARK_SUBPROXY, 2_042_585 * WAD);
+        DssExecLib.sendPaymentFromSurplusBuffer(DssExecLib.usdsJoin(), SPARK_SUBPROXY, 2_042_585);
 
         // Mint 6,611,941 USDS debt in ALLOCATOR-BLOOM-A and transfer the amount to the surplus buffer.
         _takeAllocatorPayment(ALLOCATOR_BLOOM_A_VAULT, 6_611_941 * WAD);
 
         // Send 2,024,753 USDS from the surplus buffer to the GROVE_SUBPROXY
-        _transferUsds(GROVE_SUBPROXY, 2_024_753 * WAD);
+        DssExecLib.sendPaymentFromSurplusBuffer(DssExecLib.usdsJoin(), GROVE_SUBPROXY, 2_024_753);
 
         // Mint 1,446,925 USDS debt in ALLOCATOR-OBEX-A and transfer the amount to the surplus buffer.
         _takeAllocatorPayment(ALLOCATOR_OBEX_A_VAULT, 1_446_925 * WAD);
 
         // Send 423,662 USDS from the surplus buffer to the OBEX_SUBPROXY
-        _transferUsds(OBEX_SUBPROXY, 423_662 * WAD);
+        DssExecLib.sendPaymentFromSurplusBuffer(DssExecLib.usdsJoin(), OBEX_SUBPROXY, 423_662);
 
         // Send 127,474 USDS from the surplus buffer to the SKYBASE_SUBPROXY
-        _transferUsds(SKYBASE_SUBPROXY, 127_474 * WAD);
+        DssExecLib.sendPaymentFromSurplusBuffer(DssExecLib.usdsJoin(), SKYBASE_SUBPROXY, 127_474);
 
         // Mint 50,689 USDS debt in ALLOCATOR-PRYSM-A and transfer the amount to the surplus buffer.
         _takeAllocatorPayment(ALLOCATOR_PRYSM_A_VAULT, 50_689 * WAD);
 
         // Send 35,295 USDS from the surplus buffer to the OSERO_SUBPROXY
-        _transferUsds(OSERO_SUBPROXY, 35_295 * WAD);
+        DssExecLib.sendPaymentFromSurplusBuffer(DssExecLib.usdsJoin(), OSERO_SUBPROXY, 35_295);
 
         // ---------- Treasury Management Function ----------
         // Forum: https://forum.skyeco.com/t/treasury-management-function-tmf-configurations/28153/13
         // Atlas: https://sky-atlas.io/#f67a5780-11d5-4014-8254-795080c77133
 
         // Send 4,055,326 USDS from the surplus buffer to the Core Council Buffer (0x210CFcF53d1f9648C1c4dcaEE677f0Cb06914364)
-        _transferUsds(CORE_COUNCIL_BUDGET_MULTISIG, 4_055_326 * WAD);
+        DssExecLib.sendPaymentFromSurplusBuffer(DssExecLib.usdsJoin(), CORE_COUNCIL_BUDGET_MULTISIG, 4_055_326);
 
         // Burn 134,890,680 SKY tokens from the PauseProxy Balance
         SkyLike(SKY).burn(address(this), 134_890_680 * WAD);
@@ -278,16 +278,6 @@ contract DssSpellAction is DssAction {
     }
 
     // ---------- Helper Functions ----------
-
-    /// @notice Sends USDS from the surplus buffer to the recipient.
-    /// @param usr The USDS receiver.
-    /// @param wad The USDS amount in wad precision (10 ** 18).
-    function _transferUsds(address usr, uint256 wad) internal {
-        // Note: Enforce whole units to avoid rounding errors
-        require(wad % WAD == 0, "transferUsds/non-integer-wad");
-        // Note: DssExecLib v0.1.0 uses USDS_JOIN to pay USDS directly from the surplus buffer.
-        DssExecLib.sendPaymentFromSurplusBuffer(DssExecLib.usdsJoin(), usr, wad / WAD);
-    }
 
     /// @notice Wraps the operations required to take a payment from a Prime agent
     /// @dev This function effectively increases the debt of the associated Allocator Vault,
