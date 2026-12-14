@@ -3805,7 +3805,7 @@ contract DssSpellTestBase is Config, DssTest {
     // Maximum gas limit of a single transaction, see https://eips.ethereum.org/EIPS/eip-7825
     uint256 constant TX_GAS_LIMIT_CAP = 2 ** 24; // 16,777,216
     // Headroom for the transaction
-    uint256 constant GAS_HEADROOM     = 500 * THOUSAND;
+    uint256 constant GAS_HEADROOM     = 500_000;
 
     function _testCastCost() internal {
         _vote(address(spell));
@@ -3837,7 +3837,7 @@ contract DssSpellTestBase is Config, DssTest {
     }
 
     // Maximum runtime code size of a contract, see https://eips.ethereum.org/EIPS/eip-170
-    uint256 constant MAX_CODE_SIZE     = 24576;
+    uint256 constant MAX_CODE_SIZE     = 24_576;
     // Maximum initcode size of a contract, see https://eips.ethereum.org/EIPS/eip-3860
     uint256 constant MAX_INITCODE_SIZE = 2 * MAX_CODE_SIZE;
 
