@@ -783,6 +783,7 @@ contract DssSpellTest is DssSpellTestBase {
         int256 sky;
     }
 
+    // TODO: Remove this helper function and usage after the 2026-12-17 Spell. This is added to calculate `blow` amount specific to the Spell.
     function _getExpectedBlowAmount() internal view returns (uint256) {
         address blow = addr.addr("MCD_BLOW2");
         return usds.balanceOf(addr.addr("CCEA1_SUBPROXY"))
