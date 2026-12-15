@@ -645,11 +645,13 @@ contract DssSpellTest is DssSpellTestBase {
             end: spellCastTime
         });
 
+        uint256 capBefore = vestSky.cap();
         _checkVest(
             VestInst({vest: vestSky, gem: sky, name: "sky", isTransferrable: true}),
             newStreams,
             yankedStreams
         );
+        assertEq(vestSky.cap(), capBefore, "TestError/vest-sky-cap-changed-after-spell");
     }
 
     function testVestSkyMint() public skipped { // add the `skipped` modifier to skip
