@@ -121,7 +121,7 @@ contract DssSpellAction is DssAction {
         // Forum: https://forum.skyeco.com/t/technical-scope-of-the-dssexeclib-v0-1-0-upgrade/28428/5
 
         // Upgrade the DssExecLib to v0.1.0 at 0x99933a7b2982Ea2ad3d7e9027Cd034197aA562C2
-        // Note: foundry.toml links this spell to the v0.1.0 library at compile time.
+        // Note: The library upgrade itself requires no on-chain action and the configuration update required for the library upgrade was done in a separate PR (spells-mainnet #579).
 
         // Call DssExecLib.delegateVat(DssExecLib.usdsJoin())
         DssExecLib.delegateVat(DssExecLib.usdsJoin());
