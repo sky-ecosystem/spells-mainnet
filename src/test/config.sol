@@ -889,35 +889,6 @@ contract Config {
             SP_step:      0,
             offboarding:  false
         });
-        afterSpell.collaterals["LSE-MKR-A"] = CollateralValues({
-            um:           UpdateMethod.MANUAL,
-            aL_line:      0,
-            aL_gap:       0,
-            aL_ttl:       0,
-            line:         0,
-            dust:         30_000,
-            pct:          20_00,
-            mat:          125_00,
-            liqType:      "clip",
-            liqOn:        true,
-            chop:         8_00,
-            dog_hole:     3 * MILLION,
-            clip_buf:     120_00,
-            clip_tail:    100 minutes,
-            clip_cusp:    40_00,
-            clip_chip:    10,
-            clip_tip:     300,
-            clipper_mom:  1,
-            cm_tolerance: 50_00,
-            calc_tau:     0,
-            calc_step:    60,
-            calc_cut:     99_00,
-            SP_enabled:   false,
-            SP_min:       0,
-            SP_max:       0,
-            SP_step:      0,
-            offboarding:  false
-        });
         afterSpell.collaterals["LSEV2-SKY-A"] = CollateralValues({
             um:           UpdateMethod.STUSDS,
             aL_line:      0,
