@@ -824,7 +824,7 @@ contract DssSpellTest is DssSpellTestBase {
 
         // Calculate and save previous balances
         uint256 previousSurplusBalance = vat.sin(address(vow));
-        int256 expectedBurn = int256(
+        int256 expectedSweep = int256(
             usds.balanceOf(addr.addr("CCEA1_SUBPROXY"))
             + usds.balanceOf(addr.addr("AMATSU_SUBPROXY"))
             + usds.balanceOf(addr.addr("OZONE_SUBPROXY"))
@@ -902,7 +902,7 @@ contract DssSpellTest is DssSpellTestBase {
             // Assume USDS or Dai payments are made from the surplus buffer, meaning new ERC-20 tokens are emitted
             assertEq(
                 totalSupplyDiff.dai + totalSupplyDiff.usds,
-                calculatedTotalPayments.dai + calculatedTotalPayments.usds - expectedBurn,
+                calculatedTotalPayments.dai + calculatedTotalPayments.usds - expectedSweep,
                 "TestPayments/invalid-dai-usds-total"
             );
             // Check that dai/usds transfers modify surplus buffer
