@@ -1379,7 +1379,7 @@ contract DssSpellTest is DssSpellTestBase {
         vm.expectCall(execLib, abi.encodeWithSignature("delegateVat(address)", usdsJoin));
         _scheduleWaitAndCast(address(spell));
 
-        assertEq(vat.can(pauseProxy, usdsJoin), 1, "TestError/usds-join-delegation");
+        assertEq(vat.can(pauseProxy, usdsJoin), 1, "TestError/usds-join-not-authorized-by-pause-proxy-after-spell");
     }
 
     function testBurnSky() public {
