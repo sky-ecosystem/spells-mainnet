@@ -1370,6 +1370,10 @@ contract DssSpellTest is DssSpellTestBase {
 
     // SPELL-SPECIFIC TESTS GO BELOW
 
+    // Note: MCD_BLOW2 joins its full DAI and USDS balances to the Vow.
+    //       testMonthlySettlementCycleInflows covers the changes in the Vow's expected internal Dai balance.
+    //       testPayments checks that combined DAI and USDS total supply changes.
+
     function testDssExecLibUsdsJoinDelegation() public {
         address execLib = 0x99933a7b2982Ea2ad3d7e9027Cd034197aA562C2;
         assertEq(vat.can(pauseProxy, address(usdsJoin)), 0, "TestError/usds-join-already-delegated");
