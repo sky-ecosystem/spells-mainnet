@@ -783,6 +783,16 @@ contract DssSpellTest is DssSpellTestBase {
         int256 sky;
     }
 
+    function _getExpectedBlowAmount() internal view returns (uint256) {
+        address blow = addr.addr("MCD_BLOW2");
+        return usds.balanceOf(addr.addr("CCEA1_SUBPROXY"))
+            + usds.balanceOf(addr.addr("AMATSU_SUBPROXY"))
+            + usds.balanceOf(addr.addr("OZONE_SUBPROXY"))
+            + usds.balanceOf(addr.addr("KEEL_SUBPROXY"))
+            + usds.balanceOf(blow)
+            + dai.balanceOf(blow);
+    }
+
     function testPayments() public { // add the `skipped` modifier to skip
         // Note: set to true when there are additional DAI/USDS operations (e.g. surplus buffer sweeps, SubDAO draw-downs) besides direct transfers
         bool ignoreTotalSupplyDaiUsds = false;
@@ -824,14 +834,7 @@ contract DssSpellTest is DssSpellTestBase {
 
         // Calculate and save previous balances
         uint256 previousSurplusBalance = vat.sin(address(vow));
-        int256 expectedSweep = int256(
-            usds.balanceOf(addr.addr("CCEA1_SUBPROXY"))
-            + usds.balanceOf(addr.addr("AMATSU_SUBPROXY"))
-            + usds.balanceOf(addr.addr("OZONE_SUBPROXY"))
-            + usds.balanceOf(addr.addr("KEEL_SUBPROXY"))
-            + usds.balanceOf(addr.addr("MCD_BLOW2"))
-            + dai.balanceOf(addr.addr("MCD_BLOW2"))
-        );
+        int256 expectedSweep = int256(_getExpectedBlowAmount());
         TreasuryAmounts memory previousTreasuryBalances = TreasuryAmounts({
             mkr: int256(mkr.balanceOf(pauseProxy)),
             sky: int256(sky.balanceOf(pauseProxy))
@@ -1285,14 +1288,7 @@ contract DssSpellTest is DssSpellTestBase {
         }
         assertEq(totalPayments, expectedTotalAmount, "MSC/invalid-total-amount");
 
-        uint256 expectedDaiVow = vat.dai(address(vow)) + totalDtab + (
-            usds.balanceOf(addr.addr("CCEA1_SUBPROXY"))
-            + usds.balanceOf(addr.addr("AMATSU_SUBPROXY"))
-            + usds.balanceOf(addr.addr("OZONE_SUBPROXY"))
-            + usds.balanceOf(addr.addr("KEEL_SUBPROXY"))
-            + usds.balanceOf(addr.addr("MCD_BLOW2"))
-            + dai.balanceOf(addr.addr("MCD_BLOW2"))
-        ) * RAY;
+        uint256 expectedDaiVow = vat.dai(address(vow)) + totalDtab + _getExpectedBlowAmount() * RAY;
 
         spell.cast();
         assertTrue(spell.done(), "TestError/spell-not-done");
