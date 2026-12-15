@@ -1402,12 +1402,12 @@ contract DssSpellTest is DssSpellTestBase {
         assertEq(
             sky.totalSupply(),
             skyTotalSupplyBefore - 134_890_680 ether,
-            "TestError/invalid-total-supply"
+            "TestError/invalid-total-supply-after-spell"
         );
         assertEq(
             sky.balanceOf(address(pauseProxy)),
             skyTreasuryBalanceBefore - 134_890_680 ether - distributed,
-            "TestError/invalid-treasury-balance"
+            "TestError/invalid-treasury-balance-after-spell"
         );
     }
 
@@ -1415,17 +1415,17 @@ contract DssSpellTest is DssSpellTestBase {
         StakingRewardsLike farm = StakingRewardsLike(addr.addr("REWARDS_LSSKY_USDS"));
         address farmOwner = addr.addr("REWARDS_OWNER_LSSKY_USDS");
 
-        assertEq(split.hop(),            2_119,     "TestError/split-hop-before");
-        assertEq(farm.rewardsDuration(), 2_119,     "TestError/rewards-duration-before");
-        assertEq(farm.owner(),           farmOwner, "TestError/farm-owner");
+        assertEq(split.hop(),            2_119,     "TestError/invalid-split-hop-before");
+        assertEq(farm.rewardsDuration(), 2_119,     "TestError/invalid-rewards-duration-before");
+        assertEq(farm.owner(),           farmOwner, "TestError/invalid-farm-owner");
 
         _vote(address(spell));
         vm.expectCall(farmOwner, abi.encodeWithSignature("setRewardsDuration(uint256)", 1_944));
         _scheduleWaitAndCast(address(spell));
         assertTrue(spell.done(), "TestError/spell-not-done");
 
-        assertEq(split.hop(),            1_944, "TestError/split-hop-after");
-        assertEq(farm.rewardsDuration(), 1_944, "TestError/rewards-duration-after");
+        assertEq(split.hop(),            1_944, "TestError/invalid-split-hop-after");
+        assertEq(farm.rewardsDuration(), 1_944, "TestError/invalid-rewards-duration-after");
     }
 
     function testTransferUSDSFromAgentSubProxies() public {
