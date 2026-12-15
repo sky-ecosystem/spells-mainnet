@@ -1371,15 +1371,14 @@ contract DssSpellTest is DssSpellTestBase {
     // SPELL-SPECIFIC TESTS GO BELOW
 
     function testDssExecLibUsdsJoinDelegation() public {
-        address usdsJoin = addr.addr("USDS_JOIN");
         address execLib = 0x99933a7b2982Ea2ad3d7e9027Cd034197aA562C2;
-        assertEq(vat.can(pauseProxy, usdsJoin), 0, "TestError/usds-join-already-delegated");
+        assertEq(vat.can(pauseProxy, address(usdsJoin)), 0, "TestError/usds-join-already-delegated");
 
         _vote(address(spell));
-        vm.expectCall(execLib, abi.encodeWithSignature("delegateVat(address)", usdsJoin));
+        vm.expectCall(execLib, abi.encodeWithSignature("delegateVat(address)", address(usdsJoin)));
         _scheduleWaitAndCast(address(spell));
 
-        assertEq(vat.can(pauseProxy, usdsJoin), 1, "TestError/usds-join-not-authorized-by-pause-proxy-after-spell");
+        assertEq(vat.can(pauseProxy, address(usdsJoin)), 1, "TestError/usds-join-not-authorized-by-pause-proxy-after-spell");
     }
 
     function testBurnSky() public {
