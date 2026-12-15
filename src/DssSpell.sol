@@ -44,7 +44,7 @@ interface SubProxyMethodsLike {
     function transfer(address token, address to, uint256 amount) external;
 }
 
-interface BlowLike {
+interface DssBlow2Like {
     function blow() external;
 }
 
@@ -223,7 +223,7 @@ contract DssSpellAction is DssAction {
         );
 
         // Call blow on MCD_BLOW2 to add all funds to the surplus buffer
-        BlowLike(MCD_BLOW2).blow();
+        DssBlow2Like(MCD_BLOW2).blow();
 
         // ---------- stUSDS BEAM Parameter Updates ----------
         // Forum: https://forum.skyeco.com/t/stusds-beam-rate-setter-configuration/27161/101
