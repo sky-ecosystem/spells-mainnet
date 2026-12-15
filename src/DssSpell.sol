@@ -51,8 +51,8 @@ interface DssBlow2Like {
 contract DssSpellAction is DssAction {
     // Provides a descriptive tag for bot consumption
     // This should be modified weekly to provide a summary of the actions
-    // Hash: cast keccak -- "$(wget 'TODO' -q -O - 2>/dev/null)"
-    string public constant override description = "2026-12-17 MakerDAO Executive Spell | Hash: TODO";
+    // Hash: cast keccak -- "$(wget 'https://raw.githubusercontent.com/sky-ecosystem/executive-votes/e06812e2af15284c8103e7a91fd7c7f53aecc439/2026/executive-vote-2026-12-17-dssexeclib-msc-tmf.md' -q -O - 2>/dev/null)"
+    string public constant override description = "2026-12-17 MakerDAO Executive Spell | Hash: 0x28698f65c775b7f7dfdd8b0e9d2bd6fc1776b0ee292758be40bdcc7e863aa7ca";
 
     // Set office hours according to the summary
     function officeHours() public pure override returns (bool) {
