@@ -1460,10 +1460,10 @@ contract DssSpellTest is DssSpellTestBase {
         assertTrue(spell.done(), "TestError/spell-not-done");
 
         // Check balances after the sweep.
-        assertEq(usds.balanceOf(ccea1SubProxy),  0, "TestError/ccea1-usds-balance");
-        assertEq(usds.balanceOf(amatsuSubProxy), 0, "TestError/amatsu-usds-balance");
-        assertEq(usds.balanceOf(ozoneSubProxy),  0, "TestError/ozone-usds-balance");
-        assertEq(usds.balanceOf(keelSubProxy),   0, "TestError/keel-usds-balance");
-        assertEq(usds.balanceOf(blow),           0, "TestError/blow-usds-balance");
+        assertEq(usds.balanceOf(ccea1SubProxy),  0, "TestError/ccea1-usds-balance-not-zero-after-spell");
+        assertEq(usds.balanceOf(amatsuSubProxy), 0, "TestError/amatsu-usds-balance-not-zero-after-spell");
+        assertEq(usds.balanceOf(ozoneSubProxy),  0, "TestError/ozone-usds-balance-not-zero-after-spell");
+        assertEq(usds.balanceOf(keelSubProxy),   0, "TestError/keel-usds-balance-not-zero-after-spell");
+        assertEq(usds.balanceOf(blow),           0, "TestError/blow-usds-balance-not-zero-after-spell");
     }
 }
