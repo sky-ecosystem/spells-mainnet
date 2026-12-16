@@ -3813,14 +3813,11 @@ contract DssSpellTestBase is Config, DssTest {
 
         _castPreviousSpell();
         vm.warp(spell.nextCastTime());
-        uint256 startGas = gasleft();
-        spell.cast();
-        uint256 endGas = gasleft();
-        uint256 totalGas = startGas - endGas;
+        // Fail if cast is too expensive
+        // Limit the forwarded gas, since every nested call can only use 63/64 of the remaining gas, see https://eips.ethereum.org/EIPS/eip-150
+        spell.cast{gas: TX_GAS_LIMIT_CAP - GAS_HEADROOM}();
 
         assertTrue(spell.done(), "TestError/spell-not-done");
-        // Fail if cast is too expensive
-        assertLe(totalGas, TX_GAS_LIMIT_CAP - GAS_HEADROOM, "TestError/spell-cast-cost-too-high");
     }
 
     function _testDeployCost() internal {
