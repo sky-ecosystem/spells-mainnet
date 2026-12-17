@@ -18,7 +18,6 @@ pragma solidity 0.8.16;
 
 import { DssExec } from "dss-exec-lib/DssExec.sol";
 import { DssAction, DssExecLib } from "dss-exec-lib/DssAction.sol";
-import { GemAbstract } from "dss-interfaces/ERC/GemAbstract.sol";
 import { JugAbstract } from "dss-interfaces/dss/JugAbstract.sol";
 import { VatAbstract } from "dss-interfaces/dss/VatAbstract.sol";
 // Copied from https://github.com/sky-ecosystem/endgame-toolkit/blob/4f238f9b23298190150d49482bad56c00f0af825/script/dependencies/treasury-funded-farms/TreasuryFundedFarmingInit.sol
@@ -36,23 +35,11 @@ interface FarmOwnerLike {
     function setRewardsDuration(uint256 duration) external;
 }
 
-interface SubProxyLike {
-    function exec(address target, bytes calldata args) external payable returns (bytes memory out);
-}
-
-interface SubProxyMethodsLike {
-    function transfer(address token, address to, uint256 amount) external;
-}
-
-interface DssBlow2Like {
-    function blow() external;
-}
-
 contract DssSpellAction is DssAction {
     // Provides a descriptive tag for bot consumption
     // This should be modified weekly to provide a summary of the actions
-    // Hash: cast keccak -- "$(wget 'https://raw.githubusercontent.com/sky-ecosystem/executive-votes/e06812e2af15284c8103e7a91fd7c7f53aecc439/2026/executive-vote-2026-12-17-dssexeclib-msc-tmf.md' -q -O - 2>/dev/null)"
-    string public constant override description = "2026-12-17 MakerDAO Executive Spell | Hash: 0x28698f65c775b7f7dfdd8b0e9d2bd6fc1776b0ee292758be40bdcc7e863aa7ca";
+    // Hash: cast keccak -- "$(wget 'https://raw.githubusercontent.com/sky-ecosystem/executive-votes/a1832c17855b940d36f6e55c1b4c738ad4e27165/2026/executive-vote-2026-12-17-dssexeclib-msc-tmf.md' -q -O - 2>/dev/null)"
+    string public constant override description = "2026-12-17 MakerDAO Executive Spell | Hash: 0xe477332195fd6a371e5a3617f3c7f950814a5fba6f3120bb9468caeb1e34a993";
 
     // Set office hours according to the summary
     function officeHours() public pure override returns (bool) {
@@ -80,7 +67,6 @@ contract DssSpellAction is DssAction {
     address internal immutable MCD_JUG                  = DssExecLib.jug();
     address internal immutable MCD_VOW                  = DssExecLib.vow();
     address internal immutable SKY                      = DssExecLib.sky();
-    address internal immutable USDS                     = DssExecLib.usds();
     address internal immutable ALLOCATOR_SPARK_A_VAULT  = DssExecLib.getChangelogAddress("ALLOCATOR_SPARK_A_VAULT");
     address internal immutable SPARK_SUBPROXY           = DssExecLib.getChangelogAddress("SPARK_SUBPROXY");
     address internal immutable ALLOCATOR_BLOOM_A_VAULT  = DssExecLib.getChangelogAddress("ALLOCATOR_BLOOM_A_VAULT");
@@ -93,12 +79,6 @@ contract DssSpellAction is DssAction {
     address internal immutable REWARDS_DIST_LSSKY_SKY   = DssExecLib.getChangelogAddress("REWARDS_DIST_LSSKY_SKY");
     address internal immutable MCD_SPLIT                = DssExecLib.getChangelogAddress("MCD_SPLIT");
     address internal immutable REWARDS_OWNER_LSSKY_USDS = DssExecLib.getChangelogAddress("REWARDS_OWNER_LSSKY_USDS");
-    address internal immutable SUBPROXY_METHODS         = DssExecLib.getChangelogAddress("SUBPROXY_METHODS");
-    address internal immutable CCEA1_SUBPROXY           = DssExecLib.getChangelogAddress("CCEA1_SUBPROXY");
-    address internal immutable AMATSU_SUBPROXY          = DssExecLib.getChangelogAddress("AMATSU_SUBPROXY");
-    address internal immutable OZONE_SUBPROXY           = DssExecLib.getChangelogAddress("OZONE_SUBPROXY");
-    address internal immutable KEEL_SUBPROXY            = DssExecLib.getChangelogAddress("KEEL_SUBPROXY");
-    address internal immutable MCD_BLOW2                = DssExecLib.getChangelogAddress("MCD_BLOW2");
     address internal immutable STUSDS_RATE_SETTER       = DssExecLib.getChangelogAddress("STUSDS_RATE_SETTER");
     address internal immutable SAFE_HARBOR_AGREEMENT    = DssExecLib.getChangelogAddress("SAFE_HARBOR_AGREEMENT");
     address internal immutable SPARK_STARGUARD          = DssExecLib.getChangelogAddress("SPARK_STARGUARD");
@@ -185,45 +165,6 @@ contract DssSpellAction is DssAction {
         // Decrease rewardsDuration in REWARDS_LSSKY_USDS by 175 seconds from 2,119 seconds to 1,944 seconds
         // Note: REWARDS_LSSKY_USDS ownership was transferred to REWARDS_OWNER_LSSKY_USDS in the 2026-08-13 spell, so this has to be routed through the FarmOwner
         FarmOwnerLike(REWARDS_OWNER_LSSKY_USDS).setRewardsDuration(1_944);
-
-        // ---------- Transfer Non-Allocating Agent Genesis Capital to the Surplus Buffer ----------
-        // Forum: https://forum.skyeco.com/t/atlas-edit-weekly-cycle-proposal-week-of-2026-12-14/28602
-        // Poll: https://vote.sky.money/polling/QmXWrfz5
-
-        // Execute SUBPROXY_METHODS in CCEA1_SUBPROXY to transfer entire USDS balance to MCD_BLOW2
-        SubProxyLike(CCEA1_SUBPROXY).exec(
-            SUBPROXY_METHODS,
-            abi.encodeWithSelector(
-                SubProxyMethodsLike.transfer.selector, USDS, MCD_BLOW2, GemAbstract(USDS).balanceOf(CCEA1_SUBPROXY)
-            )
-        );
-
-        // Execute SUBPROXY_METHODS in AMATSU_SUBPROXY to transfer entire USDS balance to MCD_BLOW2
-        SubProxyLike(AMATSU_SUBPROXY).exec(
-            SUBPROXY_METHODS,
-            abi.encodeWithSelector(
-                SubProxyMethodsLike.transfer.selector, USDS, MCD_BLOW2, GemAbstract(USDS).balanceOf(AMATSU_SUBPROXY)
-            )
-        );
-
-        // Execute SUBPROXY_METHODS in OZONE_SUBPROXY to transfer entire USDS balance to MCD_BLOW2
-        SubProxyLike(OZONE_SUBPROXY).exec(
-            SUBPROXY_METHODS,
-            abi.encodeWithSelector(
-                SubProxyMethodsLike.transfer.selector, USDS, MCD_BLOW2, GemAbstract(USDS).balanceOf(OZONE_SUBPROXY)
-            )
-        );
-
-        // Execute SUBPROXY_METHODS in KEEL_SUBPROXY to transfer entire USDS balance to MCD_BLOW2
-        SubProxyLike(KEEL_SUBPROXY).exec(
-            SUBPROXY_METHODS,
-            abi.encodeWithSelector(
-                SubProxyMethodsLike.transfer.selector, USDS, MCD_BLOW2, GemAbstract(USDS).balanceOf(KEEL_SUBPROXY)
-            )
-        );
-
-        // Call blow on MCD_BLOW2 to add all funds to the surplus buffer
-        DssBlow2Like(MCD_BLOW2).blow();
 
         // ---------- stUSDS BEAM Parameter Updates ----------
         // Forum: https://forum.skyeco.com/t/stusds-beam-rate-setter-configuration/27161/101
