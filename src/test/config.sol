@@ -144,9 +144,9 @@ contract Config {
         // Values for spell-specific parameters
         //
         spellValues = SpellValues({
-            deployed_spell:         address(0), // populate with deployed spell if deployed
-            deployed_spell_created: 0,          // use `make deploy-info tx=<deployment-tx>` to obtain the timestamp
-            deployed_spell_block:   0,          // use `make deploy-info tx=<deployment-tx>` to obtain the block number
+            deployed_spell:         address(0x7EB6D71664d3EC5Bce524a32a2cF427B1fA0dC28), // populate with deployed spell if deployed
+            deployed_spell_created: 1797430727,          // use `make deploy-info tx=<deployment-tx>` to obtain the timestamp
+            deployed_spell_block:   26643436,          // use `make deploy-info tx=<deployment-tx>` to obtain the block number
             previous_spells:        prevSpells, // older spells to ensure are executed first
             office_hours_enabled:   true,       // true if officehours is expected to be enabled in the spell
             expiration_threshold:   30 days     // Amount of time before spell expires
@@ -203,15 +203,15 @@ contract Config {
         afterSpell.sky_mkr_rate = 24_000;                                     // In whole SKY/MKR units
         afterSpell.mkr_sky_fee  = 6_00;                                       // In basis points
 
-        afterSpell.stusds_rate_setter_tau      = 57_600;        // Cooldown period between rate changes in seconds
+        afterSpell.stusds_rate_setter_tau      = 14_400;        // Cooldown period between rate changes in seconds
         afterSpell.stusds_rate_setter_maxLine  = 1_000_000_000; // USDS units
         afterSpell.stusds_rate_setter_maxCap   = 1_000_000_000; // USDS units
         afterSpell.stusds_rate_setter_minStr   = 2_00;          // Minimum allowed rate in bps
         afterSpell.stusds_rate_setter_maxStr   = 50_00;         // Maximum allowed rate in bps
-        afterSpell.stusds_rate_setter_strStep  = 5_00;          // Maximum allowed rate change per update (bps)
+        afterSpell.stusds_rate_setter_strStep  = 25_00;         // Maximum allowed rate change per update (bps)
         afterSpell.stusds_rate_setter_minDuty  = 2_10;          // Minimum allowed rate in bps
         afterSpell.stusds_rate_setter_maxDuty  = 50_00;         // Maximum allowed rate in bps
-        afterSpell.stusds_rate_setter_dutyStep = 5_00;          // Maximum allowed rate change per update (bps)
+        afterSpell.stusds_rate_setter_dutyStep = 25_00;         // Maximum allowed rate change per update (bps)
 
         address[] memory buds = new address[](2);
         buds[0] = 0xBB865F94B8A92E57f79fCc89Dfd4dcf0D3fDEA16;
