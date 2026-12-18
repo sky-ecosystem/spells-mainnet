@@ -783,17 +783,6 @@ contract DssSpellTest is DssSpellTestBase {
         int256 sky;
     }
 
-    // TODO: Remove this helper function and usage after the 2026-12-17 Spell. This is added to calculate `blow` amount specific to the Spell.
-    function _getExpectedBlowAmount() internal view returns (uint256) {
-        address blow = addr.addr("MCD_BLOW2");
-        return usds.balanceOf(addr.addr("CCEA1_SUBPROXY"))
-            + usds.balanceOf(addr.addr("AMATSU_SUBPROXY"))
-            + usds.balanceOf(addr.addr("OZONE_SUBPROXY"))
-            + usds.balanceOf(addr.addr("KEEL_SUBPROXY"))
-            + usds.balanceOf(blow)
-            + dai.balanceOf(blow);
-    }
-
     function testPayments() public { // add the `skipped` modifier to skip
         // Note: set to true when there are additional DAI/USDS operations (e.g. surplus buffer sweeps, SubDAO draw-downs) besides direct transfers
         bool ignoreTotalSupplyDaiUsds = false;
@@ -835,7 +824,6 @@ contract DssSpellTest is DssSpellTestBase {
 
         // Calculate and save previous balances
         uint256 previousSurplusBalance = vat.sin(address(vow));
-        int256 expectedSweep = int256(_getExpectedBlowAmount());
         TreasuryAmounts memory previousTreasuryBalances = TreasuryAmounts({
             mkr: int256(mkr.balanceOf(pauseProxy)),
             sky: int256(sky.balanceOf(pauseProxy))
@@ -906,7 +894,7 @@ contract DssSpellTest is DssSpellTestBase {
             // Assume USDS or Dai payments are made from the surplus buffer, meaning new ERC-20 tokens are emitted
             assertEq(
                 totalSupplyDiff.dai + totalSupplyDiff.usds,
-                calculatedTotalPayments.dai + calculatedTotalPayments.usds - expectedSweep,
+                calculatedTotalPayments.dai + calculatedTotalPayments.usds,
                 "TestPayments/invalid-dai-usds-total"
             );
             // Check that dai/usds transfers modify surplus buffer
@@ -1289,7 +1277,7 @@ contract DssSpellTest is DssSpellTestBase {
         }
         assertEq(totalPayments, expectedTotalAmount, "MSC/invalid-total-amount");
 
-        uint256 expectedDaiVow = vat.dai(address(vow)) + totalDtab + _getExpectedBlowAmount() * RAY;
+        uint256 expectedDaiVow = vat.dai(address(vow)) + totalDtab;
 
         spell.cast();
         assertTrue(spell.done(), "TestError/spell-not-done");
@@ -1370,10 +1358,6 @@ contract DssSpellTest is DssSpellTestBase {
 
     // SPELL-SPECIFIC TESTS GO BELOW
 
-    // Note: MCD_BLOW2 joins its full DAI and USDS balances to the Vow.
-    //       testMonthlySettlementCycleInflows covers the changes in the Vow's expected internal Dai balance.
-    //       testPayments checks that combined DAI and USDS total supply changes.
-
     function testDssExecLibUsdsJoinDelegation() public {
         address execLib = 0x99933a7b2982Ea2ad3d7e9027Cd034197aA562C2;
         assertEq(vat.can(pauseProxy, address(usdsJoin)), 0, "TestError/usds-join-already-delegated");
@@ -1429,41 +1413,5 @@ contract DssSpellTest is DssSpellTestBase {
 
         assertEq(split.hop(),            1_944, "TestError/invalid-split-hop-after");
         assertEq(farm.rewardsDuration(), 1_944, "TestError/invalid-rewards-duration-after");
-    }
-
-    function testTransferUSDSFromAgentSubProxies() public {
-        address ccea1SubProxy  = addr.addr("CCEA1_SUBPROXY");
-        address amatsuSubProxy = addr.addr("AMATSU_SUBPROXY");
-        address ozoneSubProxy  = addr.addr("OZONE_SUBPROXY");
-        address keelSubProxy   = addr.addr("KEEL_SUBPROXY");
-        address blow           = addr.addr("MCD_BLOW2");
-
-        uint256 ccea1Before  = usds.balanceOf(ccea1SubProxy);
-        uint256 amatsuBefore = usds.balanceOf(amatsuSubProxy);
-        uint256 ozoneBefore  = usds.balanceOf(ozoneSubProxy);
-        uint256 keelBefore   = usds.balanceOf(keelSubProxy);
-        uint256 blowBefore   = usds.balanceOf(blow);
-
-        // Check that each source has USDS to return on this fork.
-        assertGt(ccea1Before,  0, "TestError/empty-ccea1-usds-balance");
-        assertGt(amatsuBefore, 0, "TestError/empty-amatsu-usds-balance");
-        assertGt(ozoneBefore,  0, "TestError/empty-ozone-usds-balance");
-        assertGt(keelBefore,   0, "TestError/empty-keel-usds-balance");
-
-        uint256 usdsToJoin = ccea1Before + amatsuBefore + ozoneBefore + keelBefore + blowBefore;
-
-        // Execute spell
-        _vote(address(spell));
-        vm.expectCall(blow, abi.encodeWithSignature("blow()"));
-        vm.expectCall(address(usdsJoin), abi.encodeCall(usdsJoin.join, (address(vow), usdsToJoin)));
-        _scheduleWaitAndCast(address(spell));
-        assertTrue(spell.done(), "TestError/spell-not-done");
-
-        // Check balances after the sweep.
-        assertEq(usds.balanceOf(ccea1SubProxy),  0, "TestError/ccea1-usds-balance-not-zero-after-spell");
-        assertEq(usds.balanceOf(amatsuSubProxy), 0, "TestError/amatsu-usds-balance-not-zero-after-spell");
-        assertEq(usds.balanceOf(ozoneSubProxy),  0, "TestError/ozone-usds-balance-not-zero-after-spell");
-        assertEq(usds.balanceOf(keelSubProxy),   0, "TestError/keel-usds-balance-not-zero-after-spell");
-        assertEq(usds.balanceOf(blow),           0, "TestError/blow-usds-balance-not-zero-after-spell");
     }
 }
