@@ -54,6 +54,10 @@ struct ParamChange {
     uint256 bps; // New rate value in bps
 }
 
+interface AbacusLike {
+    function price(uint256, uint256) external view returns (uint256);
+}
+
 interface AdministeredAgentLike {
     function call(address target, bytes memory data) external payable returns (bytes memory result);
     function getIsActor(address account) external view returns (bool);
@@ -1496,7 +1500,8 @@ contract DssSpellTestBase is Config, DssTest {
                 // Convert BP to system expected value
                 uint256 normalizedTestBuf = values.collaterals[ilk].clip_buf * 10**23;
                 assertEq(uint256(clip.buf()), normalizedTestBuf, _concat("TestError/clip-buf-", ilk));
-                assertTrue(clip.buf() >= RAY && clip.buf() <= 2 * RAY, _concat("TestError/clip-buf-range-", ilk)); // gte 0% and lte 100%
+                // Ensure auction starting price is greater than 100% and less than or equal to 200%
+                assertTrue(clip.buf() > RAY && clip.buf() <= 2 * RAY, _concat("TestError/clip-buf-range-", ilk));
                 assertEq(uint256(clip.tail()), values.collaterals[ilk].clip_tail, _concat("TestError/clip-tail-", ilk));
                 if (ilk == "TUSD-A") { // long tail liquidation
                     assertTrue(clip.tail() >= 1200 && clip.tail() <= 30 days, _concat("TestError/TUSD-clip-tail-range-", ilk)); // gt eq 20 minutes and lt eq 30 days
@@ -1553,15 +1558,27 @@ contract DssSpellTestBase is Config, DssTest {
                     assertNotEq(engine, address(0), _concat("TestError/clip-engine-is-not-set-", ilk));
                 }
                 {
-                    // Ensure liquidation penalty is always bigger than combined keeper incentives
-                    (,,, uint256 line, uint256 dust) = vat.ilks(ilk);
-                    if (line != 0 && clip.stopped() == 0) {
-                        (, uint256 chop,,) = dog.ilks(ilk);
-                        uint256 tab = dust * chop / WAD;
-                        uint256 penaltyAmount = tab - dust;
-                        uint256 incentiveAmount = uint256(clip.tip()) + (tab * uint256(clip.chip()) / WAD);
-                        assertGe(penaltyAmount, incentiveAmount, _concat("TestError/too-low-dog-chop-", ilk));
-                    }
+                    AbacusLike calc = AbacusLike(clip.calc());
+                    // Auction price must be 2% below the oracle price at least 10 minutes before auction end
+                    assertLe(calc.price(clip.buf(), clip.tail() - 10 minutes), RAY * 98 / 100, _concat("TestError/calc-not-reaching-discount-before-tail-", ilk));
+                    // Auction price must stay above reset threshold (cusp) for at least 20 minutes
+                    assertGe(calc.price(RAY, 20 minutes), clip.cusp(), _concat("TestError/calc-reaching-cusp-too-fast-", ilk));
+                }
+                {
+                    (,,,, uint256 dust) = vat.ilks(ilk);
+                    (, uint256 chop,,) = dog.ilks(ilk);
+                    // Auction liquidation penalty (chop - 1) must exceed relative incentive per unit debt (chop * chip)
+                    assertGe(chop - WAD, chop * uint256(clip.chip()) / WAD, _concat("TestError/dog-chop-lower-than-chip-rate-", ilk));
+
+                    // Liquidation penalty must always cover combined keeper incentives for the smallest vault type
+                    uint256 tab = dust * chop / WAD;
+                    uint256 penaltyAmount = tab - dust;
+                    uint256 incentiveAmount = uint256(clip.tip()) + (tab * uint256(clip.chip()) / WAD);
+                    assertGe(penaltyAmount, incentiveAmount, _concat("TestError/too-low-dog-chop-", ilk));
+
+                    // A vault at the liquidation ratio must cover the liquidation penalty
+                    (, uint256 mat) = spotter.ilks(ilk);
+                    assertGe(mat, chop * 10**9, _concat("TestError/mat-lower-than-chop-", ilk));
                 }
             }
             if (reg.class(ilk) < 3) {
